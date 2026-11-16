@@ -47,6 +47,10 @@ local function makeAction(to, args)
     assert(type(to) == "string", "目标必须是快捷键或函数")
     local target = parse(to)
     return function(flags)
+        local restore = {}
+        for modifier in pairs(modifiers) do
+            if flags[modifier] then restore[#restore + 1] = modifier end
+        end
         for _, down in ipairs({ true, false }) do
             eventAPI.newKeyEvent(target.modifiers, target.key, down)
                 :setProperty(sourceProperty, synthetic):post()
@@ -55,7 +59,7 @@ local function makeAction(to, args)
         for i = #target.modifiers, 1, -1 do
             local modifier = target.modifiers[i]
             if not flags[modifier] then
-                eventAPI.newKeyEvent({}, modifier, false):setFlags(flags)
+                eventAPI.newKeyEvent(restore, modifier, false)
                     :setProperty(sourceProperty, synthetic):post()
             end
         end
@@ -127,7 +131,7 @@ end
 
 -- 动作异常须保留堆栈并上报，不能逸出原生监听器而吞掉松键事件。
 local function perform(action, flags)
-    local ok, err = xpcall(action, debug.traceback, flags)
+    local ok, err = xpcall(function() action(flags) end, debug.traceback)
     if not ok then hs.showError(err) end
 end
 

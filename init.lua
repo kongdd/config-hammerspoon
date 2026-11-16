@@ -16,9 +16,6 @@ keymapping("alt", hs.application.launchOrFocus, {
     bundleID_excluded = { "com.microsoft.rdc.macos" },
 })
 
--- Option + D：显示桌面，再按一次恢复窗口。
-hs.hotkey.bind({ "alt" }, "d", hs.spaces.toggleShowDesktop)
-
 -- Option + Left/Right：窗口占据屏幕左半或右半。
 for _, direction in ipairs({ "left", "right" }) do
     hs.hotkey.bind({ "alt" }, direction, function()
@@ -31,14 +28,17 @@ for _, direction in ipairs({ "left", "right" }) do
     end)
 end
 
--- Shift + Option + Left/Right：将窗口移到相邻屏幕。
+-- Shift + Option + Left/Right：将窗口移到相邻屏幕并最大化。
 for key, method in pairs({ left = "toWest", right = "toEast" }) do
     hs.hotkey.bind({ "shift", "alt" }, key, function()
         local window = hs.window.focusedWindow()
         if not window then return end
         local screen = window:screen()
         local target = screen[method](screen)
-        if target then window:moveToScreen(target) end
+        if target then
+            window:moveToScreen(target)
+            window:setFrame(target:frame())
+        end
     end)
 end
 
