@@ -1,4 +1,4 @@
--- 无需启动 Hammerspoon：luajit ~/.hammerspoon/tests/minimize.lua
+-- 窗口最小化与恢复；不操作真实应用。
 local windows, focused, callback = {}, nil, nil
 hs = {
     hotkey = { bind = function(mods, key, fn)
@@ -29,7 +29,7 @@ local function window(id)
     return w
 end
 
-dofile(os.getenv("HOME") .. "/.hammerspoon/minimize.lua")
+dofile("minimize.lua")
 local a, b = window(1), window(2)
 focused = a
 callback()

@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+
+cd "$(dirname "$0")/.."
+for suite in config finder finder_trash keymapping keymapping_states modifier_release minimize powerpoint; do
+    luajit "tests/$suite.lua"
+done

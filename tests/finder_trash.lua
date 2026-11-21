@@ -1,8 +1,10 @@
--- luajit tests/finder_trash.lua；只验证 Finder Del，不操作真实文件。
+-- Finder Del 的事件行为，不操作真实文件。
+local config = require("tests.helpers.config")
+local trash = assert(config.mappings[config.scopedKey("del", "com.apple.finder")])
 local test = require("tests.helpers.keymapping")()
 local types = hs.eventtap.event.types
 local property = hs.eventtap.event.properties.eventSourceUserData
-test.bind("del", "cmd+backspace", "com.apple.finder")
+test.bind("del", trash.action, trash.options)
 
 local function send(flags, expected, code)
     local before = #test.posted

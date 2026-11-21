@@ -1,5 +1,4 @@
--- 无需启动 PPT 的回归测试：luajit ~/.hammerspoon/tests/powerpoint.lua
--- 仅验证控制逻辑，不代替实际 PowerPoint 界面测试。
+-- PowerPoint 控制逻辑回归测试，不代替实际界面测试。
 local checks, clicks, handlingKey = 0, {}, false
 local lastKey
 local consumedKeys = {}
@@ -79,7 +78,7 @@ function hs.eventtap.new(events, callback)
     check(events[1] == types.keyDown and events[2] == types.keyUp and events[3] == types.flagsChanged)
     return { callback = callback, start = function(self) self.running = true; return self end }
 end
-m = dofile(os.getenv("HOME") .. "/.hammerspoon/powerpoint.lua")
+m = dofile("powerpoint.lua")
 local function press(key, flags, expected)
     lastKey = key
     handlingKey = true

@@ -222,4 +222,5 @@ for _, source in ipairs({ "alt", "e" }) do
     assert(calls == 2 and #test.errors == 1)
     assert(test.errors[1]:find("模拟动作失败", 1, true), "必须保留错误信息及堆栈")
 end
+
 print("keymapping: 边界回归测试通过")

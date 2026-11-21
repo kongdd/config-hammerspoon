@@ -1,0 +1,178 @@
+-- init.lua 的注册和快捷键行为；不操作真实应用。
+local setupKeymapping = require("tests.helpers.keymapping")
+local config = require("tests.helpers.config")
+local mappings, scopedKey = config.mappings, config.scopedKey
+assert(config.calls == 0 and config.launches == 0)
+local apps = mappings.alt
+assert(apps.action == hs.application.launchOrFocus)
+assert(apps.options.args[1] == "/System/Applications/Apps.app")
+assert(apps.options.bundleID_excluded[1] == "com.microsoft.rdc.macos")
+assert(mappings[scopedKey("f5", "com.google.Chrome")].action == "cmd+r")
+assert(mappings[scopedKey("cmd+j", "com.google.Chrome")].action == "cmd+shift+j")
+assert(mappings[scopedKey("ctrl+return", "com.microsoft.Excel")].action == "ctrl+alt+return")
+for direction, target in pairs({ left = "pageup", right = "pagedown", up = "home", down = "end" }) do
+    assert(mappings[scopedKey("cmd+" .. direction, "com.microsoft.Word")].action == "cmd+" .. target)
+end
+
+local function checkWindowToggle()
+    -- F11 按窗口恢复原位置和大小；Windows App 保留原有全屏切换。
+    local windows = "com.microsoft.rdc.macos"
+    local toggle = mappings.f11
+    assert(#toggle.options.bundleID_excluded == 1)
+    assert(toggle.options.bundleID_excluded[1] == windows)
+    local available = { x = 0, y = 24, w = 1440, h = 820 }
+    local first = { x = 80, y = 100, w = 640, h = 480 }
+    local second = { x = 600, y = 180, w = 750, h = 500 }
+    local function mockWindow(id, frame)
+        return {
+            id = function() return id end,
+            frame = function() return frame end,
+            screen = function() return { frame = function() return available end } end,
+            setFrame = function(_, value) frame = value end,
+        }
+    end
+    local a, b = mockWindow(1, first), mockWindow(2, second)
+    for _, window in ipairs({ a, b }) do
+        config.focused = window
+        toggle.action()
+        assert(window:frame() == available)
+    end
+    config.focused = a
+    toggle.action()
+    assert(a:frame() == first and b:frame() == available)
+    config.focused = b
+    toggle.action()
+    assert(b:frame() == second)
+
+    toggle.action()
+    config.onDestroy(b)
+    config.focused = mockWindow(2, second)
+    toggle.action()
+    assert(config.focused:frame() == available)
+
+    local fullscreen, toggles = true, 0
+    config.focused = {
+        isFullScreen = function() return fullscreen end,
+        setFullScreen = function(_, value)
+            assert(value == not fullscreen)
+            fullscreen, toggles = value, toggles + 1
+        end,
+    }
+    local remote = mappings[scopedKey("f11", windows)]
+    remote.action()
+    assert(not fullscreen and toggles == 1)
+    remote.action()
+    assert(fullscreen and toggles == 2)
+    config.focused = nil
+    toggle.action()
+    remote.action()
+    assert(toggles == 2)
+end
+
+local function checkAppsShortcut()
+    local test = setupKeymapping()
+    test.bind("alt", apps.action, apps.options)
+    assert(config.launches == 0, "注册时不得执行动作")
+
+    local function send(kind, code, flags)
+        assert(not test.send(kind, code or 58, flags), "所有事件必须放行")
+    end
+    local function press(flags) send("flagsChanged", 58, flags or { alt = true }) end
+    local function release(flags) send("flagsChanged", 58, flags) end
+
+    press()
+    release()
+    assert(config.launches == 1)
+
+    -- Windows App 排除；切换至 Windows App 时也不得触发。
+    test.front = "com.microsoft.rdc.macos"
+    press()
+    release()
+    assert(config.launches == 1)
+    test.front = "com.apple.finder"
+    press()
+    test.front = "com.microsoft.rdc.macos"
+    release()
+    assert(config.launches == 1)
+    test.front = "com.apple.finder"
+
+    -- Option+C 等组合键，以及其他修饰键先后按下，均不触发。
+    press()
+    send("keyDown", 8, { alt = true })
+    send("keyUp", 8, { alt = true })
+    release()
+    assert(config.launches == 1)
+    for _, modifier in ipairs({ "cmd", "ctrl", "shift", "fn" }) do
+        local flags = { alt = true, [modifier] = true }
+        press(flags)
+        release()
+        press()
+        send("flagsChanged", 55, flags)
+        send("flagsChanged", 55, { alt = true })
+        release()
+        assert(config.launches == 1)
+    end
+
+    -- 鼠标点击或滚动取消单按。
+    for _, kind in ipairs({ "leftMouseDown", "rightMouseDown", "otherMouseDown", "scrollWheel" }) do
+        press()
+        send(kind, 0, { alt = true })
+        release()
+        assert(config.launches == 1)
+    end
+
+    -- 长按、孤立松键、右 Option 均不触发。
+    press()
+    test.advance(1.1)
+    release()
+    release()
+    send("flagsChanged", 61, { alt = true })
+    send("flagsChanged", 61)
+    assert(config.launches == 1)
+
+    -- Caps Lock 不影响单按。
+    press({ alt = true, capslock = true })
+    release({ capslock = true })
+    assert(config.launches == 2)
+
+    -- 兼容远程注入的 keyDown/keyUp，不依赖 keyDown 中的 Option 标志。
+    send("keyDown", 58)
+    send("keyUp", 58)
+    assert(config.launches == 3)
+
+    -- 重复事件不会多次启动；远程组合键仍不触发。
+    send("keyDown", 58, { alt = true })
+    press()
+    release()
+    send("keyUp", 58)
+    assert(config.launches == 4)
+    send("keyDown", 58, { alt = true })
+    send("keyDown", 8, { alt = true })
+    send("keyUp", 8, { alt = true })
+    send("keyUp", 58)
+    assert(config.launches == 4)
+
+    -- 无前台应用时仍可使用。
+    test.front = nil
+    press()
+    release()
+    assert(config.launches == 5)
+    -- 其他键先按住，再按 Option；无论谁先松开，都不是单按。
+    send("keyDown", 14)
+    press()
+    release()
+    send("keyUp", 14)
+    send("keyDown", 14)
+    press()
+    send("keyUp", 14)
+    release()
+    assert(config.launches == 5)
+    press()
+    release()
+    assert(config.launches == 6)
+    assert(#test.errors == 0)
+end
+
+checkWindowToggle()
+checkAppsShortcut()
+print("config: 快捷键注册与行为测试通过")
