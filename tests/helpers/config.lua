@@ -23,6 +23,7 @@ hs = {
         config.launches = config.launches + 1
     end },
 }
+package.loaded.rustdesk = {}
 package.loaded.powerpoint = {}
 package.loaded.minimize = {}
 package.loaded["hs.ipc"] = {}

@@ -4,6 +4,7 @@
 
 - `apps.lua` 使用 `keymapping`：单按左 Option 打开 Apps（1 秒内松开）；组合键不变，排除 Windows App。
 - 使用 Hammerspoon 监听系统事件，支持 RustDesk 远程输入；Karabiner 不再处理此功能。
+- `rustdesk.lua` 在 RustDesk 已松开左 Ctrl / ⌘、但 HID 状态仍残留时补发松键。
 
 ## 窗口
 

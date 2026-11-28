@@ -9,7 +9,11 @@ assert(apps.options.args[1] == "/System/Applications/Apps.app")
 assert(apps.options.bundleID_excluded[1] == "com.microsoft.rdc.macos")
 assert(mappings[scopedKey("f5", "com.google.Chrome")].action == "cmd+r")
 assert(mappings[scopedKey("cmd+j", "com.google.Chrome")].action == "cmd+shift+j")
+assert(mappings[scopedKey("del", "com.dirdeck.DirDeck.AppStore")].action == "cmd+backspace")
+assert(mappings[scopedKey("del", "com.dirdeck.DirDeck")].action == "cmd+backspace")
 assert(mappings[scopedKey("ctrl+return", "com.microsoft.Excel")].action == "ctrl+alt+return")
+assert(type(mappings[scopedKey("ctrl+s", "com.microsoft.Word")].action) == "function")
+assert(type(mappings[scopedKey("ctrl+d", "com.microsoft.Word")].action) == "function")
 for direction, target in pairs({ left = "pageup", right = "pagedown", up = "home", down = "end" }) do
     assert(mappings[scopedKey("cmd+" .. direction, "com.microsoft.Word")].action == "cmd+" .. target)
 end

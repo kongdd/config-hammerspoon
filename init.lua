@@ -1,4 +1,5 @@
 -- require("hs.ipc") -- 临时诊断接口。
+require("rustdesk")
 powerpoint = require("powerpoint")
 minimize = require("minimize")
 require("chrome")
@@ -64,9 +65,38 @@ keymapping("f2", "return", "com.apple.finder")
 
 -- DirDeck：Del 移到废纸篓。
 keymapping("del", "cmd+backspace", "com.dirdeck.DirDeck.AppStore")
+keymapping("del", "cmd+backspace", "com.dirdeck.DirDeck")
 
 -- Excel：Ctrl + Enter 补上 Option。
 keymapping("ctrl+return", "ctrl+alt+return", "com.microsoft.Excel")
+
+-- Word：Control + S 切换导航窗格，不切换功能区选项卡。
+keymapping("ctrl+s", function()
+    local ok, _, err = hs.osascript.applescript([[
+        tell application id "com.microsoft.Word"
+            if (count of documents) > 0 then
+                set document map of active window to not (document map of active window)
+            end if
+        end tell
+    ]])
+    if not ok then hs.showError(hs.inspect(err)) end
+end, "com.microsoft.Word")
+
+-- Word：Control + D 选中光标所在的词，不含尾随空格。
+keymapping("ctrl+d", function()
+    local ok, _, err = hs.osascript.applescript([[
+        tell application id "com.microsoft.Word"
+            if (count of documents) = 0 then return
+            set currentSelection to selection
+            if (selection start of currentSelection) is not (selection end of currentSelection) then return
+            expand currentSelection by a word item
+            repeat while (content of text object of currentSelection) ends with space
+                set selection end of currentSelection to (selection end of currentSelection) - 1
+            end repeat
+        end tell
+    ]])
+    if not ok then hs.showError(hs.inspect(err)) end
+end, "com.microsoft.Word")
 
 -- Word：Command + 方向键翻页或跳转文档首尾。
 for direction, key in pairs({ left = "pageup", right = "pagedown", up = "home", down = "end" }) do
