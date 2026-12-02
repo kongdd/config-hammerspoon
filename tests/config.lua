@@ -21,11 +21,12 @@ for direction, target in pairs({ left = "pageup", right = "pagedown", up = "home
 end
 
 local function checkWindowToggle()
-    -- F11 按窗口恢复原位置和大小；Windows App 保留原有全屏切换。
-    local windows = "com.microsoft.rdc.macos"
+    -- F11 按窗口恢复原位置和大小；Chrome 和 Windows App 切换原生全屏。
+    local windows, chrome = "com.microsoft.rdc.macos", "com.google.Chrome"
     local toggle = mappings.f11
-    assert(#toggle.options.bundleID_excluded == 1)
+    assert(#toggle.options.bundleID_excluded == 2)
     assert(toggle.options.bundleID_excluded[1] == windows)
+    assert(toggle.options.bundleID_excluded[2] == chrome)
     local available = { x = 0, y = 24, w = 1440, h = 820 }
     local first = { x = 80, y = 100, w = 640, h = 480 }
     local second = { x = 600, y = 180, w = 750, h = 500 }
@@ -64,15 +65,22 @@ local function checkWindowToggle()
             fullscreen, toggles = value, toggles + 1
         end,
     }
-    local remote = mappings[scopedKey("f11", windows)]
-    remote.action()
-    assert(not fullscreen and toggles == 1)
-    remote.action()
-    assert(fullscreen and toggles == 2)
-    config.focused = nil
-    toggle.action()
-    remote.action()
-    assert(toggles == 2)
+    for _, bundleID in ipairs({ windows, chrome }) do
+        local scoped = mappings[scopedKey("f11", bundleID)]
+        local before = toggles
+        scoped.action()
+        assert(not fullscreen and toggles == before + 1)
+        scoped.action()
+        assert(fullscreen and toggles == before + 2)
+        config.focused = nil
+        toggle.action()
+        scoped.action()
+        assert(toggles == before + 2)
+        config.focused = {
+            isFullScreen = function() return fullscreen end,
+            setFullScreen = function(_, value) fullscreen, toggles = value, toggles + 1 end,
+        }
+    end
 end
 
 local function checkAppsShortcut()

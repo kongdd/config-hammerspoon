@@ -107,7 +107,7 @@ end
 -- F7：发送 Option+S，Windows App 除外。
 keymapping("f7", "alt+s", { bundleID_excluded = { "com.microsoft.rdc.macos" } })
 
--- F11：按窗口保存原位置和大小；Windows App 保留原生全屏切换。
+-- F11：按窗口保存原位置和大小；Chrome 和 Windows App 切换原生全屏。
 local originalFrames = {}
 local windowFilter = hs.window.filter
 windowFilter.default:subscribe(windowFilter.windowDestroyed, function(window)
@@ -128,8 +128,10 @@ keymapping("f11", function()
         originalFrames[id] = window:frame()
         window:setFrame(window:screen():frame())
     end
-end, { bundleID_excluded = { "com.microsoft.rdc.macos" } })
-keymapping("f11", function()
-    local window = hs.window.focusedWindow()
-    if window then window:setFullScreen(not window:isFullScreen()) end
-end, "com.microsoft.rdc.macos")
+end, { bundleID_excluded = { "com.microsoft.rdc.macos", "com.google.Chrome" } })
+for _, bundleID in ipairs({ "com.microsoft.rdc.macos", "com.google.Chrome" }) do
+    keymapping("f11", function()
+        local window = hs.window.focusedWindow()
+        if window then window:setFullScreen(not window:isFullScreen()) end
+    end, bundleID)
+end
