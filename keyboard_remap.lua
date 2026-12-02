@@ -1,9 +1,10 @@
 -- 右 Command / Option 始终映射为 Home / End。
+local windowsApp = require("app_ids").windows
 local watcher = hs.application.watcher
 local lastRemote -- 上次成功应用的状态，避免每次切换应用都调用 hidutil。
 
 local function apply(app)
-    local remote = app ~= nil and app:bundleID() == "com.microsoft.rdc.macos"
+    local remote = app ~= nil and app:bundleID() == windowsApp
     if remote == lastRemote then return end
 
     -- hidutil 每次覆写整张映射表，因此切换左侧映射时也要保留右侧映射。

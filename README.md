@@ -1,8 +1,13 @@
 <h1>hammerspoon个人配置</h1>
 
+## 配置结构
+
+- `init.lua` 加载模块并注册简单快捷键；窗口和 Word 快捷键分别在 `windows.lua`、`word.lua`。
+- `app_ids.lua` 集中定义 Windows App 和编辑器的 Bundle ID。
+
 ## Apps
 
-- `apps.lua` 使用 `keymapping`：单按左 Option 打开 Apps（1 秒内松开）；组合键不变，排除 Windows App。
+- 单按左 Option 打开 Apps（1 秒内松开）；组合键不变，排除 Windows App。
 - 使用 Hammerspoon 监听系统事件，支持 RustDesk 远程输入；Karabiner 不再处理此功能。
 - `rustdesk.lua` 在 RustDesk 已松开左 Ctrl / ⌘、但 HID 状态仍残留时补发松键。
 

@@ -1,7 +1,8 @@
 local event = hs.eventtap.event
 local types, masks = event.types, event.rawFlagMasks
 local keys = hs.keycodes.map
-local editors = { ["com.microsoft.VSCode"] = true, ["dev.zed.Zed"] = true }
+local editors = {}
+for _, id in ipairs(require("app_ids").editors) do editors[id] = true end
 local controlMasks = { masks.control, masks.deviceLeftControl, masks.deviceRightControl }
 local held = {}
 
