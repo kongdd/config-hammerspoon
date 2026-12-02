@@ -1,4 +1,5 @@
 -- require("hs.ipc") -- 临时诊断接口。
+require("keyboard_remap")
 require("rustdesk")
 powerpoint = require("powerpoint")
 minimize = require("minimize")
@@ -102,6 +103,9 @@ end, "com.microsoft.Word")
 for direction, key in pairs({ left = "pageup", right = "pagedown", up = "home", down = "end" }) do
     keymapping("cmd+" .. direction, "cmd+" .. key, "com.microsoft.Word")
 end
+
+-- F7：发送 Option+S，Windows App 除外。
+keymapping("f7", "alt+s", { bundleID_excluded = { "com.microsoft.rdc.macos" } })
 
 -- F11：按窗口保存原位置和大小；Windows App 保留原生全屏切换。
 local originalFrames = {}

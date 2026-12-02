@@ -23,6 +23,7 @@ hs = {
         config.launches = config.launches + 1
     end },
 }
+package.loaded.keyboard_remap = {}
 package.loaded.rustdesk = {}
 package.loaded.powerpoint = {}
 package.loaded.minimize = {}
