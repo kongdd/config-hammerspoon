@@ -1,5 +1,6 @@
 -- require("hs.ipc") -- 临时诊断接口。
 require("keyboard_remap")
+require("editor_navigation")
 require("rustdesk")
 powerpoint = require("powerpoint")
 minimize = require("minimize")
@@ -68,8 +69,10 @@ keymapping("f2", "return", "com.apple.finder")
 keymapping("del", "cmd+backspace", "com.dirdeck.DirDeck.AppStore")
 keymapping("del", "cmd+backspace", "com.dirdeck.DirDeck")
 
--- Excel：Ctrl + Enter 补上 Option。
-keymapping("ctrl+return", "ctrl+alt+return", "com.microsoft.Excel")
+-- Excel：Ctrl + Enter 补上 Option，也支持数字键盘 Enter。
+for _, enter in ipairs({ "return", "padenter" }) do
+    keymapping("ctrl+" .. enter, "ctrl+alt+" .. enter, "com.microsoft.Excel")
+end
 
 -- Word：Control + S 切换导航窗格，不切换功能区选项卡。
 keymapping("ctrl+s", function()
@@ -99,9 +102,11 @@ keymapping("ctrl+d", function()
     if not ok then hs.showError(hs.inspect(err)) end
 end, "com.microsoft.Word")
 
--- Word：Command + 方向键翻页或跳转文档首尾。
+-- Word：Command / Control + 方向键翻页或跳转文档首尾。
 for direction, key in pairs({ left = "pageup", right = "pagedown", up = "home", down = "end" }) do
-    keymapping("cmd+" .. direction, "cmd+" .. key, "com.microsoft.Word")
+    for _, modifier in ipairs({ "cmd", "ctrl" }) do
+        keymapping(modifier .. "+" .. direction, "cmd+" .. key, "com.microsoft.Word")
+    end
 end
 
 -- F7：发送 Option+S，Windows App 除外。

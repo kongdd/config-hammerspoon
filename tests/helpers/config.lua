@@ -24,6 +24,7 @@ hs = {
     end },
 }
 package.loaded.keyboard_remap = {}
+package.loaded.editor_navigation = {}
 package.loaded.rustdesk = {}
 package.loaded.powerpoint = {}
 package.loaded.minimize = {}

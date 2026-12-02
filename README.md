@@ -6,6 +6,12 @@
 - 使用 Hammerspoon 监听系统事件，支持 RustDesk 远程输入；Karabiner 不再处理此功能。
 - `rustdesk.lua` 在 RustDesk 已松开左 Ctrl / ⌘、但 HID 状态仍残留时补发松键。
 
+## 键盘映射（所有键盘）
+
+- 右 Command / Option → Home / End。Windows App 中左 Command / Option 互换（Alt / Win），左 Ctrl 不变；其他应用中左 Command / Ctrl 互换。
+- VS Code / Zed：Ctrl+Home/End 等同 Cmd+Home/End，保留 Shift 选区；按住左 Ctrl（映射后是 Cmd）再按右 Ctrl 也到文档末尾。
+- Excel：Ctrl+Enter 补上 Option。Word：Cmd/Ctrl+方向键翻页或跳转文档首尾。
+
 ## 窗口
 
 - Option + E 在 Finder 中打开主目录 `~`。

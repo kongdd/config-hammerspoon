@@ -11,13 +11,17 @@ assert(mappings[scopedKey("f5", "com.google.Chrome")].action == "cmd+r")
 assert(mappings[scopedKey("cmd+j", "com.google.Chrome")].action == "cmd+shift+j")
 assert(mappings[scopedKey("del", "com.dirdeck.DirDeck.AppStore")].action == "cmd+backspace")
 assert(mappings[scopedKey("del", "com.dirdeck.DirDeck")].action == "cmd+backspace")
-assert(mappings[scopedKey("ctrl+return", "com.microsoft.Excel")].action == "ctrl+alt+return")
+for _, enter in ipairs({ "return", "padenter" }) do
+    assert(mappings[scopedKey("ctrl+" .. enter, "com.microsoft.Excel")].action == "ctrl+alt+" .. enter)
+end
 assert(mappings.f7.action == "alt+s")
 assert(mappings.f7.options.bundleID_excluded[1] == "com.microsoft.rdc.macos")
 assert(type(mappings[scopedKey("ctrl+s", "com.microsoft.Word")].action) == "function")
 assert(type(mappings[scopedKey("ctrl+d", "com.microsoft.Word")].action) == "function")
 for direction, target in pairs({ left = "pageup", right = "pagedown", up = "home", down = "end" }) do
-    assert(mappings[scopedKey("cmd+" .. direction, "com.microsoft.Word")].action == "cmd+" .. target)
+    for _, modifier in ipairs({ "cmd", "ctrl" }) do
+        assert(mappings[scopedKey(modifier .. "+" .. direction, "com.microsoft.Word")].action == "cmd+" .. target)
+    end
 end
 
 local function checkWindowToggle()
