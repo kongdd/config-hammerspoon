@@ -1,18 +1,127 @@
--- ⌘M：最小化当前窗口；再次按下时恢复上次最小化的窗口。
+-- 键盘快捷键切换最小化；四指下滑只最小化当前窗口。
 local minimizedWindow
 
-return hs.hotkey.bind({ "cmd" }, "m", function()
+local function restore()
     local window = minimizedWindow
     minimizedWindow = nil
-    if window and window:isMinimized() then
-        window:unminimize()
-        window:focus()
-        return
-    end
+    if not window or not window:isMinimized() then return false end
+    window:unminimize()
+    window:focus()
+    return true
+end
 
-    window = hs.window.focusedWindow()
+local function minimize()
+    local window = hs.window.focusedWindow()
     if not window then return end
-    -- 保留窗口对象，恢复时不扫描所有应用。
     minimizedWindow = window
     window:minimize()
-end)
+end
+
+local function toggle()
+    if not restore() then minimize() end
+end
+
+local hotkey = hs.hotkey.bind({ "cmd" }, "m", toggle)
+
+local event = hs.eventtap.event
+local types, autorepeat = event.types, event.properties.keyboardEventAutorepeat
+local keys = hs.keycodes.map
+local home, m, escape = keys.home, keys.m, keys.escape
+local pendingHome, usedHome
+local captured = {}
+
+local function plain(flags)
+    return not (flags.cmd or flags.ctrl or flags.alt or flags.shift)
+end
+
+-- 暂存 Home：组合键不发送 Home，单按则在松开时重放。
+local keyTap = hs.eventtap.new({ types.keyDown, types.keyUp }, function(input)
+    local code, down = input:getKeyCode(), input:getType() == types.keyDown
+    if code == home then
+        if not down then
+            local pending, used = pendingHome, usedHome
+            pendingHome, usedHome = nil, nil
+            if pending then return true, { pending, input } end
+            return used
+        end
+        if input:getProperty(autorepeat) ~= 0 then return pendingHome ~= nil or usedHome end
+        pendingHome, usedHome = plain(input:getFlags()) and input or nil, nil
+        return pendingHome ~= nil
+    end
+    if code == m or code == escape then
+        if not down then
+            local blocked = captured[code]
+            captured[code] = nil
+            return blocked
+        end
+        if input:getProperty(autorepeat) ~= 0 then return captured[code] end
+        local flags = input:getFlags()
+        local homeChord = code == m and (pendingHome or usedHome)
+        local fnChord = code == escape and flags.fn
+        captured[code] = nil
+        if (homeChord or fnChord) and plain(flags) then
+            if homeChord then pendingHome, usedHome = nil, true end
+            captured[code] = true
+            toggle()
+            return true
+        end
+    end
+    if down and pendingHome then
+        local pending = pendingHome
+        pendingHome = nil
+        return true, { pending, input }
+    end
+end):start()
+
+-- 手势判定只根据旧状态和触点返回新状态及方向，不操作窗口。
+local function swipeStep(state, frame, fingers)
+    local touches = {}
+    for _, touch in ipairs(frame or {}) do
+        if touch.touching and touch.normalizedPosition then touches[#touches + 1] = touch end
+    end
+    if #touches == 0 then return nil end
+    if state and state.handled then return state end
+    if #touches ~= fingers then return nil end
+
+    local now = touches[1].timestamp
+    local up, down = true, true
+    for _, touch in ipairs(touches) do
+        local start = state and state.origin[touch.identity]
+        if not start then
+            local origin = {}
+            for _, finger in ipairs(touches) do origin[finger.identity] = finger.normalizedPosition end
+            return { origin = origin, startedAt = now }
+        end
+        local point = touch.normalizedPosition
+        local dy = point.y - start.y -- 触控板坐标向上为正。
+        local threshold = math.max(0.15, math.abs(point.x - start.x))
+        up, down = up and dy > threshold, down and -dy > threshold
+    end
+    if now - state.startedAt <= 0.25 and (up or down) then
+        return { handled = true }, up and "up" or "down"
+    end
+    return state
+end
+
+local function watchSwipe(fingers, action)
+    local state
+    return hs.eventtap.new({ types.gesture }, function(event)
+        if event:getType(true) ~= types.gesture then return end
+        local direction
+        state, direction = swipeStep(state, event:getTouches(), fingers)
+        if direction then action(direction) end
+    end):start()
+end
+
+local taps = {
+    watchSwipe(4, function(direction)
+        if direction == "down" then minimize() end
+    end),
+    -- 三指滑动暂停，避免与三指拖选冲突。
+    -- watchSwipe(3, function(direction)
+    --     if direction == "down" then minimize() end
+    --     if direction == "up" then restore() end
+    -- end),
+}
+
+return { hotkey = hotkey, keyTap = keyTap, taps = taps }

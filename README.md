@@ -22,7 +22,8 @@
 - Option + E 在 Finder 中打开主目录 `~`。
 - Finder 中单按 Del 移到废纸篓，按 F2 重命名。
 - 普通全局快捷键使用 `hs.hotkey.bind`；单按修饰键及应用专属映射使用 `keymapping.lua`。`options` 支持 `bundleID`、`bundleID_excluded` 列表和单按超时 `timeout`。
-- cmd + m：最小化当前窗口；再按一次恢复并聚焦该窗口（即使焦点已切换）。
+- Cmd+M / Home+M / Fn+Esc：最小化当前窗口；再按一次恢复并聚焦该窗口。单按 Home 或 Esc 保留原功能。
+- 触控板：快速四指下滑只最小化当前窗口；用 ⌘M 恢复最近最小化的窗口。三指滑动仍暂停。若与系统「应用程序 Exposé」冲突，可在触控板设置中关闭该系统手势。
 - Chrome 中按 F5：映射为 Cmd+R，刷新页面。
 - Chrome 中按 Cmd+J：映射为 Cmd+Shift+J，打开下载内容。
 - Chrome 中按 Ctrl+V：切换画中画，再按一次恢复；优先选择正在播放的视频。

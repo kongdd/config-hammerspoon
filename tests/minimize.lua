@@ -1,12 +1,28 @@
 -- 窗口最小化与恢复；不操作真实应用。
-local focused, callback
+local focused, callback, onGesture, onKey
+local types = { keyDown = 10, keyUp = 11, gesture = 29 }
+local keys = { home = 115, m = 46, escape = 53 }
 hs = {
+    keycodes = { map = keys },
     hotkey = { bind = function(mods, key, fn)
         assert(#mods == 1 and mods[1] == "cmd" and key == "m")
         callback = fn
         return {}
     end },
     window = { focusedWindow = function() return focused end },
+    eventtap = {
+        event = { types = types, properties = { keyboardEventAutorepeat = 8 } },
+        new = function(watched, fn)
+            if watched[1] == types.gesture then
+                assert(#watched == 1)
+                return { start = function(self) onGesture = fn; return self end }
+            else
+                assert(#watched == 2 and watched[1] == types.keyDown and watched[2] == types.keyUp)
+                onKey = fn
+            end
+            return { start = function(self) return self end }
+        end,
+    },
 }
 local function window()
     local w = { minimized = false, canMinimize = true }
@@ -82,4 +98,102 @@ c.minimized = true
 focused = b
 callback()
 assert(not c.minimized and focused == c)
+local function input(kind, key, flags, repeatCount)
+    return {
+        getType = function() return types[kind] end,
+        getKeyCode = function() return keys[key] end,
+        getFlags = function() return flags or {} end,
+        getProperty = function(_, property) assert(property == 8); return repeatCount or 0 end,
+    }
+end
+
+a = window()
+focused = a
+local homeDown, homeUp = input("keyDown", "home"), input("keyUp", "home")
+local mDown, mUp = input("keyDown", "m"), input("keyUp", "m")
+assert(not onKey(mDown) and not onKey(mUp))
+assert(not onKey(input("keyDown", "home", { ctrl = true })))
+assert(not onKey(input("keyUp", "home", { ctrl = true })))
+assert(onKey(homeDown))
+local blocked, replay = onKey(homeUp)
+assert(blocked and #replay == 2 and replay[1] == homeDown and replay[2] == homeUp)
+
+assert(onKey(homeDown))
+blocked, replay = onKey(input("keyDown", "m", { shift = true }))
+assert(blocked and #replay == 2 and replay[1] == homeDown and not a.minimized)
+assert(not onKey(mUp) and not onKey(homeUp))
+
+assert(onKey(homeDown))
+blocked, replay = onKey(mDown)
+assert(blocked and not replay and a.minimized)
+assert(onKey(input("keyDown", "m", {}, 1)) and a.minimized)
+blocked, replay = onKey(homeUp)
+assert(blocked and not replay and onKey(mUp))
+callback()
+assert(not a.minimized and focused == a) -- 两个快捷键共用状态。
+
+local escUp = input("keyUp", "escape")
+local fnEscDown = input("keyDown", "escape", { fn = true })
+assert(not onKey(input("keyDown", "escape")) and not onKey(escUp))
+assert(not onKey(input("keyDown", "escape", { fn = true, shift = true })))
+assert(not onKey(escUp) and not a.minimized)
+assert(onKey(fnEscDown) and a.minimized)
+assert(onKey(input("keyDown", "escape", { fn = true }, 1)) and a.minimized)
+assert(onKey(escUp)) -- 先松 Fn 也要吞掉 Esc 松键。
+callback()
+assert(not a.minimized and focused == a)
+callback()
+assert(onKey(fnEscDown) and not a.minimized and focused == a)
+assert(onKey(escUp))
+
+local function touchFrame(t, dx, dy, count)
+    local touches = {}
+    for i = 1, count or 4 do
+        touches[#touches + 1] = {
+            identity = tostring(i), touching = true, timestamp = t,
+            normalizedPosition = { x = i * 0.1 + dx, y = 0.5 + dy },
+        }
+    end
+    assert(not onGesture({
+        getType = function(_, specific) assert(specific); return 29 end,
+        getTouches = function() return touches end,
+    }))
+end
+
+local function swipe(dy)
+    touchFrame(0, 0, 0)
+    touchFrame(0.1, 0, dy)
+    touchFrame(0.2, 0, 0, 0)
+end
+
+a, b = window(), window()
+focused = a
+swipe(0.25)
+assert(not a.minimized) -- 上滑不会最小化。
+touchFrame(0, 0, 0)
+touchFrame(0.1, 0, -0.25)
+assert(a.minimized)
+focused = b
+touchFrame(0.2, 0, -0.35)
+assert(a.minimized and not b.minimized) -- 同一次手势只触发一次。
+touchFrame(0.3, 0, 0, 0)
+swipe(0.25)
+assert(a.minimized and not b.minimized) -- 上滑不会操作窗口。
+swipe(-0.25)
+assert(a.minimized and b.minimized) -- 下滑只最小化当前窗口，不恢复 A。
+swipe(-0.25)
+assert(a.minimized and b.minimized) -- 没有焦点时不会恢复窗口。
+callback()
+assert(a.minimized and not b.minimized and focused == b) -- 键盘恢复最近最小化的 B。
+
+for _, move in ipairs({
+    { 0.1, 0, -0.3, 3 }, { 0.1, 0, -0.3, 5 },
+    { 0.1, 0.3, -0.2, 4 }, { 0.1, 0, -0.1, 4 },
+    { 0.3, 0, -0.3, 4 },
+}) do
+    touchFrame(0, 0, 0, move[4])
+    touchFrame(unpack(move))
+    touchFrame(1, 0, 0, 0)
+    assert(not b.minimized)
+end
 print("minimize: 全部测试通过")
