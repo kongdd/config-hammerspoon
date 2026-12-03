@@ -1,6 +1,7 @@
 -- 捕获 init.lua 的快捷键注册，不操作真实应用。
 local config = { mappings = {}, hotkeys = {}, calls = 0, launches = 0 }
 hs = {
+    spaces = { toggleShowDesktop = function() error("测试不应切换真实桌面") end },
     window = {
         focusedWindow = function() return config.focused end,
         filter = {

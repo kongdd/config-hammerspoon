@@ -24,6 +24,9 @@ keymapping("cmd+h", function() end, { bundleID_excluded = appIDs.editors })
 -- Option + E：在 Finder 打开主目录。
 hs.hotkey.bind({ "alt" }, "e", function() hs.execute("/usr/bin/open ~") end)
 
+-- Option + D：显示桌面，再按一次恢复窗口。
+hs.hotkey.bind({ "alt" }, "d", hs.spaces.toggleShowDesktop)
+
 -- 单按 Option：打开 Apps，排除 Windows App。
 keymapping("alt", hs.application.launchOrFocus, {
     args = { "/System/Applications/Apps.app" },

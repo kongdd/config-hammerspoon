@@ -3,6 +3,7 @@ local setupKeymapping = require("tests.helpers.keymapping")
 local config = require("tests.helpers.config")
 local mappings, scopedKey = config.mappings, config.scopedKey
 assert(config.calls == 0 and config.launches == 0)
+assert(config.hotkeys["alt+d"] == hs.spaces.toggleShowDesktop)
 local apps = mappings.alt
 assert(apps.action == hs.application.launchOrFocus)
 assert(apps.options.args[1] == "/System/Applications/Apps.app")
