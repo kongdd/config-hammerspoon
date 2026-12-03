@@ -13,8 +13,9 @@ keymapping("ctrl+v", function()
                 document.exitPictureInPicture().catch(e=>alert(e.message));
                 return false;
             }
-            document.addEventListener('keydown',event=>{
+            document.addEventListener('keydown',function onF18(event){
                 if(event.code!=='F18')return;
+                document.removeEventListener('keydown',onF18,true);
                 event.preventDefault();
                 event.stopImmediatePropagation();
                 const videos=[...document.querySelectorAll('video')].filter(v=>v.readyState>0);
@@ -23,7 +24,7 @@ keymapping("ctrl+v", function()
                 navigator.mediaSession.setActionHandler('play',()=>video.play().catch(e=>alert(e.message)));
                 navigator.mediaSession.setActionHandler('pause',()=>video.pause());
                 video.requestPictureInPicture().catch(e=>alert(e.message));
-            },{once:true,capture:true,signal:AbortSignal.timeout(1000)});
+            },{capture:true,signal:AbortSignal.timeout(1000)});
             return true;
         })()"
     ]])
@@ -35,8 +36,8 @@ keymapping("ctrl+v", function()
     end
 end, "com.google.Chrome")
 
--- Control + Option + G：复制选中文本并用 Google 搜索。
-keymapping("ctrl+g", function()
+-- Option + G：复制选中文本并用 Google 搜索。
+keymapping("alt+g", function()
     local count = hs.pasteboard.changeCount()
     hs.eventtap.keyStroke({ "cmd" }, "c")
     hs.timer.doAfter(0.05, function()

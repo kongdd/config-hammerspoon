@@ -54,6 +54,14 @@ return function()
     end
 
     hs = {
+        caffeinate = { watcher = {
+            screensDidLock = 1, screensDidUnlock = 2, systemWillSleep = 3, systemDidWake = 4,
+            sessionDidResignActive = 5, sessionDidBecomeActive = 6,
+            new = function(fn)
+                assert(not state.sessionEvent)
+                return { start = function(self) state.sessionEvent = fn; return self end }
+            end,
+        } },
         keycodes = { map = map },
         timer = { secondsSinceEpoch = function() return now end },
         showError = function(message) state.errors[#state.errors + 1] = message end,

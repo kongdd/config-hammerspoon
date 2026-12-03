@@ -79,6 +79,20 @@ do
     assert(weak[1], "keymapping 须在内部持有监听器")
 end
 
+-- 不同按键及应用共用一个监听器；同键后注册优先，应用切换时不误触发。
+do
+    local test, calls = setup(), {}
+    local tap = test.bind("alt", function() end)
+    assert(tap == test.bind("e", function() calls[#calls + 1] = "global" end))
+    assert(tap == test.bind("e", function() calls[#calls + 1] = "app" end, "com.apple.finder"))
+    stroke(test, 14, {}, true)
+    assert(test.send("keyDown", 14))
+    test.front = "com.apple.Safari"
+    assert(test.send("keyUp", 14))
+    stroke(test, 14, {}, true)
+    assert(table.concat(calls, ",") == "app,global")
+end
+
 -- 自身映射与循环映射：只发送一对目标事件，不触发其他映射。
 for _, cycle in ipairs({ false, true }) do
     local test = setup()
@@ -221,6 +235,28 @@ for _, source in ipairs({ "alt", "e" }) do
     end
     assert(calls == 2 and #test.errors == 1)
     assert(test.errors[1]:find("模拟动作失败", 1, true), "必须保留错误信息及堆栈")
+end
+
+-- 会话中断时丢失 E 松键：恢复后 Option 可单按，但旧映射不能补触发。
+do
+    local test, calls = setup(), 0
+    test.bind("alt", function() calls = calls + 1 end)
+    test.bind("e", function() error("不应触发旧映射") end)
+    local w = hs.caffeinate.watcher
+    for _, event in ipairs({ w.screensDidLock, w.screensDidUnlock, w.systemWillSleep,
+        w.systemDidWake, w.sessionDidResignActive, w.sessionDidBecomeActive }) do
+        assert(test.send("keyDown", 14))
+        test.sessionEvent(event)
+        local before = calls
+        test.send("flagsChanged", 58, { alt = true })
+        test.send("flagsChanged", 58)
+        assert(calls == before + 1)
+        assert(not test.send("keyUp", 14))
+        test.send("flagsChanged", 58, { alt = true })
+        test.sessionEvent(event)
+        test.send("flagsChanged", 58)
+        assert(calls == before + 1 and #test.errors == 0)
+    end
 end
 
 print("keymapping: 边界回归测试通过")

@@ -1,8 +1,9 @@
 -- 快捷键写作 "ctrl+shift+a"；目标可为快捷键或函数，松键时触发。
 local aliases = { del = "forwarddelete", backspace = "delete" }
 local modifiers = { cmd = true, ctrl = true, alt = true, shift = true }
-local taps = {} -- 持有监听器，调用方无需保存返回值。
-local heldKeys, inputVersion = {}, 0 -- 共享按键状态，避免吞键导致单按误判。
+local byCode, singles = {}, {}
+local tap, sessionWatcher -- 所有映射共用一个按键监听器。
+local heldKeys, pressedAt = {}, {} -- 按住的键码、各映射等待松键的状态。
 local synthetic = 0x4B4D4150 -- 标记合成事件，防止循环映射。
 local unpack = table.unpack or unpack
 local eventAPI = hs.eventtap.event
@@ -18,8 +19,7 @@ local modifierKeys = {
     [59] = { name = "ctrl", mask = masks.deviceLeftControl, other = 62 },
     [62] = { name = "ctrl", mask = masks.deviceRightControl, other = 59 },
 }
-local keyEvents = { types.keyDown, types.keyUp }
-local modifierEvents = {
+local events = {
     types.flagsChanged, types.keyDown, types.keyUp,
     types.leftMouseDown, types.rightMouseDown, types.otherMouseDown, types.scrollWheel,
 }
@@ -83,40 +83,34 @@ local function hasFlag(raw, mask)
 end
 
 -- 实体键按设备级标志区分左右；远程事件可能只有合并后的修饰键标志。
-local function modifierState(event, modifier, flags)
+local function modifierState(event, modifier, kind)
+    local flags = event:getFlags()
     local raw = event:rawFlags()
     local down = hasFlag(raw, modifier.mask)
     local other = hasFlag(raw, modifierKeys[modifier.other].mask)
     if down or other then return down, other end
-    if event:getType() == types.flagsChanged and not flags[modifier.name] then return false, false end
+    if kind == types.flagsChanged and not flags[modifier.name] then return false, false end
     return not not flags[modifier.name] -- 未提供左右标志时，不猜测另一侧的状态。
-end
-
--- 只在真正从松开变为按下时计数，混合通知及多个监听器均幂等。
-local function trackKey(code, down)
-    if down and not heldKeys[code] then inputVersion = inputVersion + 1 end
-    heldKeys[code] = down or nil
 end
 
 local function readInput(event)
     if event:getProperty(sourceProperty) == synthetic then return end
-    local kind, code, flags = event:getType(), event:getKeyCode(), event:getFlags()
-    local keyboard = kind == types.keyDown or kind == types.keyUp or kind == types.flagsChanged
-    if not keyboard then return kind, code, flags, false end
-    local down = kind == types.keyDown
+    local kind = event:getType()
+    if kind ~= types.keyDown and kind ~= types.keyUp and kind ~= types.flagsChanged then
+        return kind -- 鼠标事件只取消单按，没有键码。
+    end
+    local code, down = event:getKeyCode(), kind == types.keyDown
     local modifier = modifierKeys[code]
     if modifier then
-        local physical, other = modifierState(event, modifier, flags)
+        local physical, other = modifierState(event, modifier, kind)
         if kind == types.flagsChanged then down = physical end
-        if other ~= nil then trackKey(modifier.other, other) end
+        if other ~= nil then heldKeys[modifier.other] = other or nil end
     end
-    trackKey(code, down)
-    return kind, code, flags, down
+    heldKeys[code] = down or nil
+    return kind, code, down
 end
 
-local function matches(source, kind, code, flags)
-    local keyboard = kind == types.flagsChanged or kind == types.keyDown or kind == types.keyUp
-    if not keyboard or code ~= source.code then return false end
+local function modifiersMatch(source, flags)
     flags.capslock = nil -- Caps Lock 不参与匹配；普通映射也忽略 Fn。
     if source.single then
         flags[source.key] = nil
@@ -137,33 +131,43 @@ end
 
 -- 管理一次按下到松开的状态，普通键拦截，修饰键放行。
 local function makeHandler(source, action, options)
-    local pending -- nil：未按下；false：未匹配；table：已匹配，等待松键。
-    return function(event)
-        local kind, code, flags, down = readInput(event)
-        if not kind or (not source.single and code ~= source.code) then return false end
-        local allowed = inApp(options)
-        local valid = allowed and matches(source, kind, code, flags)
+    return function(event, code, down)
+        local allowed = code == source.code and inApp(options)
+        local flags = allowed and event:getFlags()
+        local valid = allowed and modifiersMatch(source, flags)
         if source.single and not valid then
-            pending = nil
-            if heldKeys[source.code] then pending = false end -- 松开前保持取消状态。
+            pressedAt[source] = nil
+            if heldKeys[source.code] then pressedAt[source] = false end
             return false
         end
         if down then
-            if pending == nil then
-                pending = valid and { time = hs.timer.secondsSinceEpoch(), version = inputVersion } or false
-            end
-            return not source.single and pending ~= false
+            if pressedAt[source] == nil then pressedAt[source] = valid and hs.timer.secondsSinceEpoch() end
+            return not source.single and pressedAt[source] ~= false
         end
 
-        -- 先清空再执行；只对单按检查中途操作及超时，不受普通组合键松键顺序影响。
-        local press = pending
-        pending = nil
-        if press and allowed and (not source.single or (press.version == inputVersion
-            and hs.timer.secondsSinceEpoch() - press.time <= (options.timeout or 1))) then
+        local start = pressedAt[source]
+        pressedAt[source] = nil
+        if not start then return false end
+        if allowed and (not source.single or hs.timer.secondsSinceEpoch() - start <= (options.timeout or 1)) then
             perform(action, flags)
         end
-        return not source.single and not not press
+        return not source.single
     end
+end
+
+local function dispatch(event)
+    local kind, code, down = readInput(event)
+    if not kind then return false end
+
+    -- 单按须看到组合键和鼠标事件，即使随后有映射吞键。
+    for _, handle in ipairs(singles) do handle(event, code, down) end
+    local handlers = byCode[code]
+    if handlers and kind ~= types.flagsChanged then
+        for _, handle in ipairs(handlers) do
+            if handle(event, code, down) then return true end
+        end
+    end
+    return false
 end
 
 -- options：args、bundleID、bundleID_excluded、timeout（单按默认 1 秒）。
@@ -172,9 +176,24 @@ return function(from, to, options)
     options = options or {}
     local source = parse(from)
     assert(not source.single or #source.modifiers == 0, "修饰键单按不能附带其他修饰键")
-    local action = makeAction(to, options.args)
-    local events = source.single and modifierEvents or keyEvents
-    local tap = hs.eventtap.new(events, makeHandler(source, action, options)):start()
-    taps[#taps + 1] = tap
+    local handlers = singles
+    if not source.single then
+        handlers = byCode[source.code] or {}
+        byCode[source.code] = handlers
+    end
+    -- 新映射放在队首，保留后注册优先的顺序。
+    table.insert(handlers, 1, makeHandler(source, makeAction(to, options.args), options))
+    if not sessionWatcher then
+        tap = hs.eventtap.new(events, dispatch):start()
+        local w = hs.caffeinate.watcher
+        sessionWatcher = w.new(function(event)
+            -- 跨锁屏、睡眠或用户切换可能丢失松键，旧按键不能继续触发。
+            if event == w.screensDidLock or event == w.screensDidUnlock
+                or event == w.systemWillSleep or event == w.systemDidWake
+                or event == w.sessionDidResignActive or event == w.sessionDidBecomeActive then
+                heldKeys, pressedAt = {}, {}
+            end
+        end):start()
+    end
     return tap
 end
