@@ -1,20 +1,16 @@
 -- 窗口最小化与恢复；不操作真实应用。
-local windows, focused, callback = {}, nil, nil
+local focused, callback
 hs = {
     hotkey = { bind = function(mods, key, fn)
         assert(#mods == 1 and mods[1] == "cmd" and key == "m")
         callback = fn
         return {}
     end },
-    window = {
-        get = function(id) return windows[id] end,
-        focusedWindow = function() return focused end,
-    },
+    window = { focusedWindow = function() return focused end },
 }
-local function window(id)
+local function window()
     local w = { minimized = false, canMinimize = true }
-    function w:id() return id end
-    function w:isMinimized() return self.minimized end
+    function w:isMinimized() return not self.closed and self.minimized end
     function w:minimize()
         if self.async then
             self.pending = true
@@ -25,12 +21,11 @@ local function window(id)
     end
     function w:unminimize() self.minimized = false end
     function w:focus() focused = self end
-    windows[id] = w
     return w
 end
 
 dofile("minimize.lua")
-local a, b = window(1), window(2)
+local a, b = window(), window()
 focused = a
 callback()
 assert(a.minimized)
@@ -58,7 +53,7 @@ assert(not b.minimized and focused == b)
 -- 已关闭的窗口不应妨碍操作其他窗口。
 focused = a
 callback()
-windows[1] = nil
+a.closed = true
 focused = b
 callback()
 assert(b.minimized)
@@ -72,15 +67,15 @@ b.canMinimize = false
 focused = b
 callback()
 assert(not b.minimized)
-focused = window(3)
-callback()
-assert(focused == nil and windows[3].minimized)
-callback()
-assert(focused == windows[3] and not focused.minimized)
--- 最小化异步完成：调用后尚未更新状态，也必须记住窗口。
-local c = window(4)
-c.async = true
+local c = window()
 focused = c
+callback()
+assert(focused == nil and c.minimized)
+callback()
+assert(focused == c and not c.minimized)
+
+-- 最小化异步完成：调用后尚未更新状态，也必须记住窗口。
+c.async = true
 callback()
 assert(c.pending and not c.minimized)
 c.minimized = true

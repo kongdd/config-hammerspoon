@@ -25,12 +25,13 @@ for direction, target in pairs({ left = "pageup", right = "pagedown", up = "home
 end
 
 local function checkWindowToggle()
-    -- F11 按窗口恢复原位置和大小；Chrome 和 Windows App 切换原生全屏。
-    local windows, chrome = "com.microsoft.rdc.macos", "com.google.Chrome"
+    -- 原生全屏应用不走窗口最大化逻辑。
+    local fullscreenApps = { "com.microsoft.rdc.macos", "com.google.Chrome", "com.carriez.rustdesk" }
     local toggle = mappings.f11
-    assert(#toggle.options.bundleID_excluded == 2)
-    assert(toggle.options.bundleID_excluded[1] == windows)
-    assert(toggle.options.bundleID_excluded[2] == chrome)
+    assert(#toggle.options.bundleID_excluded == #fullscreenApps)
+    for i, bundleID in ipairs(fullscreenApps) do
+        assert(toggle.options.bundleID_excluded[i] == bundleID)
+    end
     local available = { x = 0, y = 24, w = 1440, h = 820 }
     local first = { x = 80, y = 100, w = 640, h = 480 }
     local second = { x = 600, y = 180, w = 750, h = 500 }
@@ -69,7 +70,7 @@ local function checkWindowToggle()
             fullscreen, toggles = value, toggles + 1
         end,
     }
-    for _, bundleID in ipairs({ windows, chrome }) do
+    for _, bundleID in ipairs(fullscreenApps) do
         local scoped = mappings[scopedKey("f11", bundleID)]
         local before = toggles
         scoped.action()

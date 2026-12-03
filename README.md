@@ -27,7 +27,7 @@
 - Chrome 中按 Cmd+J：映射为 Cmd+Shift+J，打开下载内容。
 - Chrome 中按 Ctrl+V：切换画中画，再按一次恢复；优先选择正在播放的视频。
 - Chrome 中选中文本后按 Control+Option+G：用 Google 搜索（会覆盖剪贴板）。
-- F11：最大化窗口，保留菜单栏和 Dock，再按一次恢复原位置和大小；Chrome 和 Windows App 切换原生全屏。
+- F11：最大化窗口，保留菜单栏和 Dock，再按一次恢复原位置和大小；Chrome、Windows App 和 RustDesk 切换原生全屏（隐藏菜单栏和 Dock）。
 - option + d：显示系统桌面，再按一次恢复之前的窗口。
 - option + left/right：将当前窗口放置于屏幕左半/右半。
 - option + enter：最大化当前窗口，保留菜单栏和 Dock。

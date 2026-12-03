@@ -38,8 +38,8 @@ function M.bindLayout()
 end
 
 function M.bindFullscreen()
-    -- F11：按窗口保存原位置和大小；Chrome 和 Windows App 切换原生全屏。
-    local fullscreenApps = { windowsApp, "com.google.Chrome" }
+    -- F11：指定应用切换原生全屏，其余应用切换最大化。
+    local fullscreenApps = { windowsApp, "com.google.Chrome", "com.carriez.rustdesk" }
     local originalFrames = {}
     local windowFilter = hs.window.filter
     windowFilter.default:subscribe(windowFilter.windowDestroyed, function(window)
