@@ -1,4 +1,4 @@
-local keymapping = require("keymapping")
+local keymapping = require("src.keymapping")
 local word = "com.microsoft.Word"
 
 -- Word：Control + S 切换导航窗格，不切换功能区选项卡。

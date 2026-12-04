@@ -1,5 +1,5 @@
-local keymapping = require("keymapping")
-local windowsApp = require("app_ids").windows
+local keymapping = require("src.keymapping")
+local windowsApp = require("src.app_ids").windows
 
 local M = {}
 

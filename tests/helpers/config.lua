@@ -33,7 +33,7 @@ package.loaded["hs.ipc"] = {}
 function config.scopedKey(from, bundleID)
     return from .. "@" .. bundleID
 end
-package.loaded.keymapping = function(from, to, options)
+package.loaded["src.keymapping"] = function(from, to, options)
     local key = type(options) == "string" and config.scopedKey(from, options) or from
     assert(not config.mappings[key])
     config.mappings[key] = { action = to, options = options }

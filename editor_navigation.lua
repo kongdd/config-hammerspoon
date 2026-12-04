@@ -1,14 +1,11 @@
+local hasFlag = require("src.has_flag")
 local event = hs.eventtap.event
 local types, masks = event.types, event.rawFlagMasks
 local keys = hs.keycodes.map
 local editors = {}
-for _, id in ipairs(require("app_ids").editors) do editors[id] = true end
+for _, id in ipairs(require("src.app_ids").editors) do editors[id] = true end
 local controlMasks = { masks.control, masks.deviceLeftControl, masks.deviceRightControl }
 local held = {}
-
-local function hasFlag(raw, mask)
-    return math.floor(raw / mask) % 2 == 1
-end
 
 -- hidutil 已将右 Command / Option 转为 Home / End；Cmd 组合原样通过。
 -- Ctrl 转成 Cmd，保留 Shift 选区、Caps Lock 和原生连发。

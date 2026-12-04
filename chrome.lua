@@ -1,4 +1,4 @@
-local keymapping = require("keymapping")
+local keymapping = require("src.keymapping")
 
 -- !Chrome shortcuts
 keymapping("f5", "cmd+r", "com.google.Chrome")

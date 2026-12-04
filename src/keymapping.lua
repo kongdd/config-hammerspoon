@@ -1,4 +1,5 @@
 -- 快捷键写作 "ctrl+shift+a"；目标可为快捷键或函数，松键时触发。
+local hasFlag = require("src.has_flag")
 local aliases = { del = "forwarddelete", backspace = "delete" }
 local modifiers = { cmd = true, ctrl = true, alt = true, shift = true }
 local byCode, singles = {}, {}
@@ -75,11 +76,6 @@ local function inApp(options)
         if id == excluded then return false end
     end
     return true
-end
-
--- 兼容 Lua / LuaJIT，不依赖特定位运算语法。
-local function hasFlag(raw, mask)
-    return math.floor(raw / mask) % 2 == 1
 end
 
 -- 实体键按设备级标志区分左右；远程事件可能只有合并后的修饰键标志。

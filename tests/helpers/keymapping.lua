@@ -107,7 +107,7 @@ return function()
             assert(not dispatch(table.remove(queue, 1)), "合成按键必须放行至应用")
         end
     end
-    package.loaded.keymapping = nil
-    state.bind = require("keymapping")
+    package.loaded["src.keymapping"] = nil
+    state.bind = require("src.keymapping")
     return state
 end

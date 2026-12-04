@@ -1,5 +1,5 @@
 -- 右 Command / Option 始终映射为 Home / End。
-local windowsApp = require("app_ids").windows
+local windowsApp = require("src.app_ids").windows
 local watcher = hs.application.watcher
 local lastRemote -- 上次成功应用的状态，避免每次切换应用都调用 hidutil。
 

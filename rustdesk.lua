@@ -1,4 +1,5 @@
 -- RustDesk 已发送松键、但 HID 仍留下无左右标志的左 Ctrl / Command 时，才补发 keyUp。
+local hasFlag = require("src.has_flag")
 local eventtap = hs.eventtap
 local event = eventtap.event
 local sourcePID = event.properties.eventSourceUnixProcessID
@@ -7,11 +8,8 @@ local keys = {
     [55] = { name = "cmd", right = 54, leftMask = 0x08, sideMask = 0x18, flag = 0x100000 },
 }
 
-local function leftDown(raw, key)
-    return math.floor(raw / key.leftMask) % 2 == 1
-end
 local raw = eventtap.checkKeyboardModifiers(true)._raw
-for _, key in pairs(keys) do key.localHeld = leftDown(raw, key) end
+for _, key in pairs(keys) do key.localHeld = hasFlag(raw, key.leftMask) end
 
 local function repair(code, key)
     key.pending = nil
@@ -46,7 +44,7 @@ return eventtap.new({ event.types.flagsChanged }, function(input)
     local pid = input:getProperty(sourcePID)
     local app = pid > 0 and hs.application.applicationForPID(pid)
     if not app or app:bundleID() ~= "com.carriez.rustdesk" then
-        key.localHeld = leftDown(input:rawFlags(), key)
+        key.localHeld = hasFlag(input:rawFlags(), key.leftMask)
     elseif not key.localHeld and not input:getFlags()[key.name] then
         -- 先让原始松键更新系统状态；期间若再次按下则取消检查。
         key.pending = hs.timer.doAfter(0.08, function() repair(code, key) end)

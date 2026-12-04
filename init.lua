@@ -6,8 +6,8 @@ powerpoint = require("powerpoint")
 minimize = require("minimize")
 require("chrome")
 
-local keymapping = require("keymapping")
-local appIDs = require("app_ids")
+local keymapping = require("src.keymapping")
+local appIDs = require("src.app_ids")
 local windows = require("windows")
 
 -- 全局与编辑器

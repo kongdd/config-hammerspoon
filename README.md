@@ -3,7 +3,7 @@
 ## 配置结构
 
 - `init.lua` 加载模块并注册简单快捷键；窗口和 Word 快捷键分别在 `windows.lua`、`word.lua`。
-- `app_ids.lua` 集中定义 Windows App 和编辑器的 Bundle ID。
+- `src/` 存放共用模块：快捷键映射、修饰键标志判断及 Bundle ID。
 
 ## Apps
 
@@ -21,7 +21,7 @@
 
 - Option + E 在 Finder 中打开主目录 `~`。
 - Finder 中单按 Del 移到废纸篓，按 F2 重命名。
-- 普通全局快捷键使用 `hs.hotkey.bind`；单按修饰键及应用专属映射使用 `keymapping.lua`。`options` 支持 `bundleID`、`bundleID_excluded` 列表和单按超时 `timeout`。
+- 普通全局快捷键使用 `hs.hotkey.bind`；单按修饰键及应用专属映射使用 `src/keymapping.lua`。`options` 支持 `bundleID`、`bundleID_excluded` 列表和单按超时 `timeout`。
 - Cmd+M / Home+M / Fn+Esc：最小化当前窗口；再按一次恢复并聚焦该窗口。单按 Home 或 Esc 保留原功能。
 - 触控板：快速四指下滑只最小化当前窗口；用 ⌘M 恢复最近最小化的窗口。三指滑动仍暂停。若与系统「应用程序 Exposé」冲突，可在触控板设置中关闭该系统手势。
 - Chrome 中按 F5：映射为 Cmd+R，刷新页面。
