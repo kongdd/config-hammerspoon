@@ -1,7 +1,7 @@
 -- Finder 相关快捷键注册，不操作真实文件。
 local config = require("tests.helpers.config")
 assert(config.calls == 0)
-config.hotkeys["alt+e"]()
+config.mappings["alt+e"].action()
 assert(config.calls == 1)
 
 local finder = "com.apple.finder"

@@ -67,10 +67,12 @@ local function makeAction(to, args)
     end
 end
 
-local function inApp(options)
-    if not options.bundleID and not options.bundleID_excluded then return true end
+local function inApp(options, chord)
+    if not chord and not options.bundleID and not options.bundleID_excluded then return true end
     local app = hs.application.frontmostApplication()
     local id = app and app:bundleID()
+    -- RustDesk 前台放行普通组合键，除非显式为它注册了映射。
+    if chord and not options.bundleID and id == "com.carriez.rustdesk" then return false end
     if options.bundleID and id ~= options.bundleID then return false end
     for _, excluded in ipairs(options.bundleID_excluded or {}) do
         if id == excluded then return false end
@@ -128,7 +130,7 @@ end
 -- 管理一次按下到松开的状态，普通键拦截，修饰键放行。
 local function makeHandler(source, action, options)
     return function(event, code, down)
-        local allowed = code == source.code and inApp(options)
+        local allowed = code == source.code and inApp(options, #source.modifiers > 0)
         local flags = allowed and event:getFlags()
         local valid = allowed and modifiersMatch(source, flags)
         if source.single and not valid then

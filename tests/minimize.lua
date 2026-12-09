@@ -2,13 +2,12 @@
 local focused, callback, onGesture, onKey
 local types = { keyDown = 10, keyUp = 11, gesture = 29 }
 local keys = { home = 115, m = 46, escape = 53 }
+package.loaded["src.keymapping"] = function(key, fn)
+    assert(key == "cmd+m")
+    callback = fn
+end
 hs = {
     keycodes = { map = keys },
-    hotkey = { bind = function(mods, key, fn)
-        assert(#mods == 1 and mods[1] == "cmd" and key == "m")
-        callback = fn
-        return {}
-    end },
     window = { focusedWindow = function() return focused end },
     eventtap = {
         event = { types = types, properties = { keyboardEventAutorepeat = 8 } },

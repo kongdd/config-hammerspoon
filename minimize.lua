@@ -21,7 +21,7 @@ local function toggle()
     if not restore() then minimize() end
 end
 
-local hotkey = hs.hotkey.bind({ "cmd" }, "m", toggle)
+require("src.keymapping")("cmd+m", toggle)
 
 local event = hs.eventtap.event
 local types, autorepeat = event.types, event.properties.keyboardEventAutorepeat
@@ -124,4 +124,4 @@ local taps = {
     -- end),
 }
 
-return { hotkey = hotkey, keyTap = keyTap, taps = taps }
+return { keyTap = keyTap, taps = taps }

@@ -15,6 +15,8 @@ do
     stroke(test, 14, { ctrl = true }, false)
     stroke(test, 14, { ctrl = true, shift = true, alt = true }, false)
     stroke(test, 14, {}, false)
+    test.front = "com.carriez.rustdesk"
+    stroke(test, 14, { ctrl = true, shift = true }, false)
     test.bind("backspace", "cmd+delete")
     stroke(test, 51, {}, true)
     test.flush()

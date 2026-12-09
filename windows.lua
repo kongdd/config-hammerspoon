@@ -6,7 +6,7 @@ local M = {}
 function M.bindLayout()
     -- Option + Left/Right：窗口占据屏幕左半或右半。
     for _, direction in ipairs({ "left", "right" }) do
-        hs.hotkey.bind({ "alt" }, direction, function()
+        keymapping("alt+" .. direction, function()
             local window = hs.window.focusedWindow()
             if not window then return end
             local frame = window:screen():frame()
@@ -18,7 +18,7 @@ function M.bindLayout()
 
     -- Shift + Option + Left/Right：将窗口移到相邻屏幕并最大化。
     for key, method in pairs({ left = "toWest", right = "toEast" }) do
-        hs.hotkey.bind({ "shift", "alt" }, key, function()
+        keymapping("shift+alt+" .. key, function()
             local window = hs.window.focusedWindow()
             if not window then return end
             local screen = window:screen()
@@ -31,7 +31,7 @@ function M.bindLayout()
     end
 
     -- Option + Enter：最大化窗口，保留菜单栏和 Dock。
-    hs.hotkey.bind({ "alt" }, "return", function()
+    keymapping("alt+return", function()
         local window = hs.window.focusedWindow()
         if window then window:setFrame(window:screen():frame()) end
     end)

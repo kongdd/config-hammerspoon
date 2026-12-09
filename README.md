@@ -21,7 +21,7 @@
 
 - Option + E 在 Finder 中打开主目录 `~`。
 - Finder 中单按 Del 移到废纸篓，按 F2 重命名。
-- 普通全局快捷键使用 `hs.hotkey.bind`；单按修饰键及应用专属映射使用 `src/keymapping.lua`。`options` 支持 `bundleID`、`bundleID_excluded` 列表和单按超时 `timeout`。
+- 普通组合键统一由 `src/keymapping.lua` 管理；RustDesk 在前台时放行，单键和 Fn、Home 特殊组合不受此规则影响。`options` 支持 `bundleID`、`bundleID_excluded` 列表和单按超时 `timeout`。
 - Cmd+M / Home+M / Fn+Esc：最小化当前窗口；再按一次恢复并聚焦该窗口。单按 Home 或 Esc 保留原功能。
 - 触控板：快速四指下滑只最小化当前窗口；用 ⌘M 恢复最近最小化的窗口。三指滑动仍暂停。若与系统「应用程序 Exposé」冲突，可在触控板设置中关闭该系统手势。
 - Chrome 中按 F5：映射为 Cmd+R，刷新页面。
@@ -30,7 +30,7 @@
 - Chrome 中选中文本后按 Option+G：用 Google 搜索（会覆盖剪贴板）。
 - F11：最大化窗口，保留菜单栏和 Dock，再按一次恢复原位置和大小；Chrome、Windows App 和 RustDesk 切换原生全屏（隐藏菜单栏和 Dock）。
 - option + d：显示系统桌面，再按一次恢复之前的窗口。
-- option + left/right：将当前窗口放置于屏幕左半/右半。
+- option + left/right：将当前窗口放置于屏幕左半/右半；RustDesk 在前台时，组合键直接传给远端。
 - option + enter：最大化当前窗口，保留菜单栏和 Dock。
 - shift + option + left/right：将当前窗口移到左侧/右侧屏幕。
 
