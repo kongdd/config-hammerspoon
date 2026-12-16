@@ -51,6 +51,6 @@ end
 require("word")
 
 -- 功能键
--- F7：发送 Option+S，Windows App 除外。
-keymapping("f7", "alt+s", { bundleID_excluded = { appIDs.windows } })
+-- F1：发送 Option+A，Windows App 除外。
+keymapping("f1", "alt+a", { bundleID_excluded = { appIDs.windows } })
 windows.bindFullscreen()
