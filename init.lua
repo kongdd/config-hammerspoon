@@ -11,8 +11,11 @@ local appIDs = require("src.app_ids")
 local windows = require("windows")
 
 -- 全局与编辑器
--- Command + L：发送 Control + L 清屏，不拦截额外修饰键组合。
-keymapping("cmd+l", "ctrl+l")
+-- Command + L：发送 Control + L 清屏；PdfCraft 保留原生全屏快捷键。
+local pdfcraft = "ai.storyteller.pdfcraft"
+keymapping("cmd+l", "ctrl+l", { bundleID_excluded = { pdfcraft } })
+-- 左 Command 已与左 Control 互换；在 PdfCraft 中补偿这组按键。
+keymapping("ctrl+l", "cmd+l", pdfcraft)
 
 -- Command + H：VS Code / Zed 中替换，其他应用不触发隐藏。
 for _, id in ipairs(appIDs.editors) do

@@ -3,6 +3,10 @@ local setupKeymapping = require("tests.helpers.keymapping")
 local config = require("tests.helpers.config")
 local mappings, scopedKey = config.mappings, config.scopedKey
 assert(config.calls == 0 and config.launches == 0)
+local pdfcraft = "ai.storyteller.pdfcraft"
+assert(mappings["cmd+l"].action == "ctrl+l")
+assert(mappings["cmd+l"].options.bundleID_excluded[1] == pdfcraft)
+assert(mappings[scopedKey("ctrl+l", pdfcraft)].action == "cmd+l")
 assert(mappings["alt+d"].action == hs.spaces.toggleShowDesktop)
 for _, key in ipairs({ "alt+left", "alt+right", "shift+alt+left", "shift+alt+right", "alt+return" }) do
     assert(mappings[key] and not config.hotkeys[key])
