@@ -23,6 +23,8 @@ for _, enter in ipairs({ "return", "padenter" }) do
 end
 assert(mappings.f1.action == "alt+a")
 assert(mappings.f1.options.bundleID_excluded[1] == "com.microsoft.rdc.macos")
+assert(mappings.f7.action == "alt+s")
+assert(mappings.f7.options.bundleID_excluded[1] == "com.microsoft.rdc.macos")
 assert(type(mappings[scopedKey("ctrl+s", "com.microsoft.Word")].action) == "function")
 assert(type(mappings[scopedKey("ctrl+d", "com.microsoft.Word")].action) == "function")
 for direction, target in pairs({ left = "pageup", right = "pagedown", up = "home", down = "end" }) do
