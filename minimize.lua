@@ -21,7 +21,31 @@ local function toggle()
     if not restore() then minimize() end
 end
 
-require("src.keymapping")("cmd+m", toggle)
+local keymapping = require("src.keymapping")
+keymapping("cmd+m", toggle)
+
+-- 与 Cmd+H 一样隐藏整个应用，不走 Dock 最小化动画。
+local hiddenApp
+local watcher = hs.application.watcher
+local appWatcher = watcher.new(function(_, event, app)
+    if event ~= watcher.unhidden and event ~= watcher.terminated then return end
+    if hiddenApp and app and app:pid() == hiddenApp:pid() then hiddenApp = nil end
+end):start()
+
+keymapping("alt+h", function()
+    -- 隐藏是异步的，不能用 hide() 返回值或 isHidden() 判断下一次操作。
+    if hiddenApp then
+        local app = hiddenApp
+        hiddenApp = nil
+        if app:isRunning() then
+            app:unhide()
+            app:activate(true)
+        end
+        return
+    end
+    hiddenApp = hs.application.frontmostApplication()
+    if hiddenApp then hiddenApp:hide() end
+end)
 
 local event = hs.eventtap.event
 local types, autorepeat = event.types, event.properties.keyboardEventAutorepeat
@@ -124,4 +148,4 @@ local taps = {
     -- end),
 }
 
-return { keyTap = keyTap, taps = taps }
+return { keyTap = keyTap, taps = taps, appWatcher = appWatcher }

@@ -1,12 +1,20 @@
 -- 窗口最小化与恢复；不操作真实应用。
-local focused, callback, onGesture, onKey
+local focused, callback, onGesture, onKey, toggleHide
 local types = { keyDown = 10, keyUp = 11, gesture = 29 }
 local keys = { home = 115, m = 46, escape = 53 }
 package.loaded["src.keymapping"] = function(key, fn)
+    if key == "alt+h" then toggleHide = fn; return end
     assert(key == "cmd+m")
     callback = fn
 end
+local onApp
+local watcher = { unhidden = 6, terminated = 2 }
+function watcher.new(fn)
+    return { start = function(self) onApp = fn; return self end }
+end
+
 hs = {
+    application = { watcher = watcher },
     keycodes = { map = keys },
     window = { focusedWindow = function() return focused end },
     eventtap = {
@@ -40,6 +48,38 @@ local function window()
 end
 
 dofile("minimize.lua")
+
+local app = { id = 1 }
+function app:pid() return self.id end
+function app:isRunning() return true end
+-- 隐藏已发起，但返回值和可见状态尚未同步。
+function app:isHidden() return false end
+function app:hide() self.hidden = true; return false end
+function app:unhide() self.hidden = false end
+function app:activate() self.active = true end
+hs.application.frontmostApplication = function() return app end
+toggleHide()
+assert(app.hidden)
+hs.application.frontmostApplication = function() error("应恢复原应用") end
+toggleHide()
+assert(not app.hidden and app.active)
+
+-- 手动恢复或退出后，下一次应隐藏当前应用；其他应用的事件不影响切换。
+local other = setmetatable({ id = 2 }, { __index = app })
+for _, event in ipairs({ watcher.unhidden, watcher.terminated }) do
+    hs.application.frontmostApplication = function() return app end
+    toggleHide()
+    assert(app.hidden)
+    app.hidden = false
+    onApp(nil, event, app)
+    hs.application.frontmostApplication = function() return other end
+    toggleHide()
+    assert(other.hidden)
+    onApp(nil, watcher.unhidden, app)
+    toggleHide()
+    assert(not other.hidden)
+end
+
 local a, b = window(), window()
 focused = a
 callback()
