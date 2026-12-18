@@ -26,11 +26,6 @@ keymapping("cmd+m", toggle)
 
 -- 与 Cmd+H 一样隐藏整个应用，不走 Dock 最小化动画。
 local hiddenApp
-local watcher = hs.application.watcher
-local appWatcher = watcher.new(function(_, event, app)
-    if event ~= watcher.unhidden and event ~= watcher.terminated then return end
-    if hiddenApp and app and app:pid() == hiddenApp:pid() then hiddenApp = nil end
-end):start()
 
 keymapping("alt+h", function()
     -- 隐藏是异步的，不能用 hide() 返回值或 isHidden() 判断下一次操作。
@@ -60,6 +55,16 @@ local function inRustDesk()
     return app and app:bundleID() == rustdesk
 end
 
+-- 切换应用后只配对吞掉 Home 松键，不再重放或组成快捷键。
+local watcher = hs.application.watcher
+local appWatcher = watcher.new(function(_, event, app)
+    if event == watcher.activated then
+        pendingHome, usedHome = nil, nil
+    elseif event == watcher.unhidden or event == watcher.terminated then
+        if hiddenApp and app and app:pid() == hiddenApp:pid() then hiddenApp = nil end
+    end
+end):start()
+
 local function plain(flags)
     return not (flags.cmd or flags.ctrl or flags.alt or flags.shift)
 end
@@ -67,18 +72,18 @@ end
 -- 暂存 Home：组合键不发送 Home，单按则在松开时重放。
 local keyTap = hs.eventtap.new({ types.keyDown, types.keyUp }, function(input)
     local code, down = input:getKeyCode(), input:getType() == types.keyDown
-    -- 切入远程时丢弃本地暂存的 Home，只配对吞掉其松键。
-    if pendingHome and inRustDesk() then pendingHome, usedHome = nil, true end
+    if (pendingHome or usedHome) and inRustDesk() then pendingHome, usedHome = nil, nil end
     if code == home then
         if not down then
-            local pending, used = pendingHome, usedHome
-            pendingHome, usedHome = nil, nil
+            local pending, blocked = pendingHome, captured[home]
+            pendingHome, usedHome, captured[home] = nil, nil, nil
             if pending then return true, { pending, input } end
-            return used
+            return blocked
         end
-        if input:getProperty(autorepeat) ~= 0 then return pendingHome ~= nil or usedHome end
-        pendingHome, usedHome = plain(input:getFlags()) and not inRustDesk() and input or nil, nil
-        return pendingHome ~= nil
+        if input:getProperty(autorepeat) ~= 0 then return captured[home] end
+        captured[home] = plain(input:getFlags()) and not inRustDesk()
+        pendingHome, usedHome = captured[home] and input or nil, nil
+        return captured[home]
     end
     if code == m or code == escape then
         if not down then
@@ -100,7 +105,7 @@ local keyTap = hs.eventtap.new({ types.keyDown, types.keyUp }, function(input)
     end
     if down and pendingHome then
         local pending = pendingHome
-        pendingHome = nil
+        pendingHome, captured[home] = nil, nil
         return true, { pending, input }
     end
 end):start()

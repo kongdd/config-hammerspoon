@@ -8,7 +8,7 @@ package.loaded["src.keymapping"] = function(key, fn)
     callback = fn
 end
 local onApp
-local watcher = { unhidden = 6, terminated = 2 }
+local watcher = { activated = 5, unhidden = 6, terminated = 2 }
 function watcher.new(fn)
     return { start = function(self) onApp = fn; return self end }
 end
@@ -181,12 +181,26 @@ local fnEscDown = input("keyDown", "escape", { fn = true })
 assert(onKey(homeDown))
 front = "com.carriez.rustdesk"
 assert(not onKey(mDown) and not onKey(mUp))
+front = "com.apple.finder"
+assert(not onKey(mDown) and not onKey(mUp) and not a.minimized)
 blocked, replay = onKey(homeUp)
 assert(blocked and not replay)
+
+-- 按住 Home 离开再返回，中途即使收不到远端键盘事件也要取消组合。
+assert(onKey(homeDown))
+onApp(nil, watcher.activated)
+assert(not onKey(mDown) and not onKey(mUp) and not a.minimized)
+blocked, replay = onKey(homeUp)
+assert(blocked and not replay)
+front = "com.carriez.rustdesk"
 assert(not onKey(homeDown) and not onKey(input("keyDown", "home", {}, 1)))
 assert(not onKey(mDown) and not onKey(mUp) and not onKey(homeUp))
 assert(not onKey(fnEscDown) and not onKey(escUp) and not a.minimized)
 front = "com.apple.finder"
+assert(onKey(homeDown))
+assert(onKey(mDown) and onKey(mUp) and a.minimized)
+assert(onKey(mDown) and onKey(mUp) and not a.minimized)
+assert(onKey(homeUp))
 assert(not onKey(input("keyDown", "escape")) and not onKey(escUp))
 assert(not onKey(input("keyDown", "escape", { fn = true, shift = true })))
 assert(not onKey(escUp) and not a.minimized)

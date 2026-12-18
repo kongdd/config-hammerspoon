@@ -47,7 +47,7 @@ function M.bindFullscreen()
         if id then originalFrames[id] = nil end
     end)
 
-    keymapping("f11", function()
+    local tap = keymapping("f11", function()
         local window = hs.window.focusedWindow()
         local id = window and window:id()
         if not id then return end
@@ -61,6 +61,18 @@ function M.bindFullscreen()
             window:setFrame(window:screen():frame())
         end
     end, { bundleID_excluded = fullscreenApps })
+
+    -- RustDesk 新建远程窗口时会抢先监听键盘；聚焦后将快捷键监听器移回队首。
+    local function prioritize(app)
+        if app and app:bundleID() == appIDs.rustdesk then tap:stop():start() end
+    end
+    local watcher = hs.application.watcher
+    M.focusWatcher = watcher.new(function(_, event, app)
+        if event == watcher.activated then prioritize(app) end
+    end):start()
+    windowFilter.default:subscribe(windowFilter.windowCreated, function(window)
+        prioritize(window:application())
+    end)
     for _, bundleID in ipairs(fullscreenApps) do
         keymapping("f11", function()
             local window = hs.window.focusedWindow()

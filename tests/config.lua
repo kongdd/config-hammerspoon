@@ -40,6 +40,14 @@ end
 local function checkWindowToggle()
     -- 原生全屏应用不走窗口最大化逻辑。
     local fullscreenApps = { "com.microsoft.rdc.macos", "com.google.Chrome", "com.carriez.rustdesk" }
+    for _, id in ipairs(fullscreenApps) do
+        local app = { bundleID = function() return id end }
+        local before = config.tap.restarts
+        config.onApp(nil, hs.application.watcher.activated, app)
+        config.onCreate({ application = function() return app end })
+        local expected = id == "com.carriez.rustdesk" and 2 or 0
+        assert(config.tap.running and config.tap.restarts == before + expected)
+    end
     local toggle = mappings.f11
     assert(#toggle.options.bundleID_excluded == #fullscreenApps)
     for i, bundleID in ipairs(fullscreenApps) do
