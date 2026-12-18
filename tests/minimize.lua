@@ -80,6 +80,10 @@ for _, event in ipairs({ watcher.unhidden, watcher.terminated }) do
     assert(not other.hidden)
 end
 
+local front = "com.apple.finder"
+hs.application.frontmostApplication = function()
+    return { bundleID = function() return front end }
+end
 local a, b = window(), window()
 focused = a
 callback()
@@ -173,6 +177,16 @@ assert(not a.minimized and focused == a) -- 两个快捷键共用状态。
 
 local escUp = input("keyUp", "escape")
 local fnEscDown = input("keyDown", "escape", { fn = true })
+-- 本地按下 Home 后切入 RustDesk：不重放、不最小化，松键仍配对。
+assert(onKey(homeDown))
+front = "com.carriez.rustdesk"
+assert(not onKey(mDown) and not onKey(mUp))
+blocked, replay = onKey(homeUp)
+assert(blocked and not replay)
+assert(not onKey(homeDown) and not onKey(input("keyDown", "home", {}, 1)))
+assert(not onKey(mDown) and not onKey(mUp) and not onKey(homeUp))
+assert(not onKey(fnEscDown) and not onKey(escUp) and not a.minimized)
+front = "com.apple.finder"
 assert(not onKey(input("keyDown", "escape")) and not onKey(escUp))
 assert(not onKey(input("keyDown", "escape", { fn = true, shift = true })))
 assert(not onKey(escUp) and not a.minimized)

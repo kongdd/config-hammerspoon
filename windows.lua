@@ -1,5 +1,5 @@
 local keymapping = require("src.keymapping")
-local windowsApp = require("src.app_ids").windows
+local appIDs = require("src.app_ids")
 
 local M = {}
 
@@ -39,7 +39,7 @@ end
 
 function M.bindFullscreen()
     -- F11：指定应用切换原生全屏，其余应用切换最大化。
-    local fullscreenApps = { windowsApp, "com.google.Chrome", "com.carriez.rustdesk" }
+    local fullscreenApps = { appIDs.windows, "com.google.Chrome", appIDs.rustdesk }
     local originalFrames = {}
     local windowFilter = hs.window.filter
     windowFilter.default:subscribe(windowFilter.windowDestroyed, function(window)

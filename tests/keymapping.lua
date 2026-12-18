@@ -18,12 +18,37 @@ do
     test.front = "com.carriez.rustdesk"
     stroke(test, 14, { ctrl = true, shift = true }, false)
     test.bind("backspace", "cmd+delete")
+    stroke(test, 51, {}, false)
+    test.front = "com.apple.finder"
     stroke(test, 51, {}, true)
     test.flush()
     assert(#test.posted == 6 and #test.errors == 0)
     assert(not pcall(test.bind, "invalid+e", "cmd+delete"))
     assert(not pcall(test.bind, "unknown", "cmd+delete"))
     assert(not pcall(test.bind, "e", "cmd+unknown"))
+end
+
+-- RustDesk 放行单键、组合键及连发，仅保留显式注册的 F11。
+do
+    local test, calls = setup(), 0
+    local remote = "com.carriez.rustdesk"
+    local function unexpected() error("不应执行本地映射") end
+    for key, code in pairs({ f1 = 122, f7 = 98, f11 = 103, h = 4 }) do
+        hs.keycodes.map[key] = code
+    end
+    test.bind("f1", unexpected, { bundleID_excluded = { "com.microsoft.rdc.macos" } })
+    test.bind("f7", unexpected)
+    test.bind("alt+h", unexpected)
+    test.bind("f11", function() calls = calls + 1 end, remote)
+    test.front = remote
+    stroke(test, 4, { alt = true }, false)
+    stroke(test, 122, {}, false)
+    assert(not test.send("keyDown", 98))
+    test.front = "com.apple.finder"
+    assert(not test.send("keyDown", 98) and not test.send("keyUp", 98))
+    test.front = remote
+    stroke(test, 103, {}, true)
+    assert(calls == 1 and #test.errors == 0)
 end
 
 -- 排除列表、无前台应用、成对吞键、重复及孤立松键。

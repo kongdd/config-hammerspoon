@@ -128,6 +128,17 @@ local function checkAppsShortcut()
     assert(config.launches == 1)
     test.front = "com.apple.finder"
 
+    -- 在 RustDesk 单按，或按住 Option 切换窗口，均不启动本地 Apps。
+    press()
+    test.front = "com.carriez.rustdesk"
+    release()
+    press()
+    release()
+    press()
+    test.front = "com.apple.finder"
+    release()
+    assert(config.launches == 1)
+
     -- Option+C 等组合键，以及其他修饰键先后按下，均不触发。
     press()
     send("keyDown", 8, { alt = true })
