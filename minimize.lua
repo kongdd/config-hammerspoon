@@ -64,6 +64,13 @@ local function plain(flags)
     return not (flags.cmd or flags.ctrl or flags.alt or flags.shift)
 end
 
+local function chromeFullscreen()
+    local app = hs.application.frontmostApplication()
+    if not app or app:bundleID() ~= "com.google.Chrome" then return false end
+    local window = app:focusedWindow()
+    return window and window:isFullScreen()
+end
+
 -- 暂存 Home：组合键不发送 Home，单按则在松开时重放。
 local keyTap = hs.eventtap.new({ types.keyDown, types.keyUp }, function(input)
     local code, down = input:getKeyCode(), input:getType() == types.keyDown
@@ -91,6 +98,11 @@ local keyTap = hs.eventtap.new({ types.keyDown, types.keyUp }, function(input)
         local homeChord = code == m and (pendingHome or usedHome)
         local fnChord = code == escape and flags.fn
         captured[code] = nil
+        -- Chrome 长按 Esc 会退出全屏。立即配对松键，页面仍收到一次 Esc。
+        if code == escape and not flags.fn and not pendingHome and plain(flags) and chromeFullscreen() then
+            captured[code] = true
+            return true, { input, input:copy():setType(types.keyUp) }
+        end
         if (homeChord or fnChord) and plain(flags) and not inRemote() then
             if homeChord then pendingHome, usedHome = nil, true end
             captured[code] = true

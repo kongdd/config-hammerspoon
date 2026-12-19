@@ -80,11 +80,15 @@ for _, event in ipairs({ watcher.unhidden, watcher.terminated }) do
     assert(not other.hidden)
 end
 
-local front = "com.apple.finder"
+local front, fullscreen = "com.apple.finder", false
+local chromeWindow = {
+    title = function() return "Mac · TailRemote" end,
+    isFullScreen = function() return fullscreen end,
+}
 hs.application.frontmostApplication = function()
     return {
         bundleID = function() return front end,
-        focusedWindow = function() return { title = function() return "Mac · TailRemote" end } end,
+        focusedWindow = function() return chromeWindow end,
     }
 end
 local a, b = window(), window()
@@ -145,8 +149,11 @@ focused = b
 callback()
 assert(not c.minimized and focused == c)
 local function input(kind, key, flags, repeatCount)
+    local eventType = types[kind]
     return {
-        getType = function() return types[kind] end,
+        copy = function() return input(kind, key, flags, repeatCount) end,
+        setType = function(self, value) eventType = value; return self end,
+        getType = function() return eventType end,
         getKeyCode = function() return keys[key] end,
         getFlags = function() return flags or {} end,
         getProperty = function(_, property) assert(property == 8); return repeatCount or 0 end,
@@ -180,6 +187,21 @@ assert(not a.minimized and focused == a) -- 两个快捷键共用状态。
 
 local escUp = input("keyUp", "escape")
 local fnEscDown = input("keyDown", "escape", { fn = true })
+-- Chrome 全屏时，长按 Esc 只向页面发送一次完整按键。
+local escDown = input("keyDown", "escape")
+front = "com.google.Chrome"
+assert(not onKey(escDown) and not onKey(escUp))
+fullscreen = true
+assert(not onKey(input("keyDown", "escape", { shift = true })) and not onKey(escUp))
+blocked, replay = onKey(escDown)
+assert(blocked and #replay == 2 and replay[1] == escDown and escDown:getType() == types.keyDown)
+assert(replay[2]:getType() == types.keyUp and replay[2]:getKeyCode() == keys.escape)
+blocked, replay = onKey(input("keyDown", "escape", {}, 1))
+assert(blocked and not replay)
+front = "com.apple.finder"
+assert(onKey(escUp) and not onKey(escDown) and not onKey(escUp))
+fullscreen = false
+
 -- 本地按下 Home 后切入 RustDesk：不重放、不最小化，松键仍配对。
 assert(onKey(homeDown))
 front = "com.carriez.rustdesk"
