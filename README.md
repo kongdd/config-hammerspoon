@@ -46,5 +46,5 @@
 
 ## 测试
 
-运行 `tests/run.sh` 执行自动测试，每个模块使用独立的 LuaJIT 进程。
+每次推送和提交 PR 时，GitHub Actions 都会在 Ubuntu 上运行 `./tests/run.sh`。本地安装 LuaJIT 后可运行同一脚本。每个模块使用独立的 LuaJIT 进程，测试模拟 Hammerspoon 接口。
 PowerPoint 实机测试需在 Hammerspoon 控制台运行 `dofile(hs.configdir .. "/tests/powerpoint-ui.lua")`。

@@ -5,10 +5,6 @@ local mappings, scopedKey = config.mappings, config.scopedKey
 assert(config.calls == 0 and config.launches == 0)
 local pdfcraft = "ai.storyteller.pdfcraft"
 assert(not mappings["cmd+l"])
-assert(not mappings["cmd+`"])
-for _, id in ipairs(require("src.app_ids").editors) do
-    assert(mappings[scopedKey("cmd+`", id)].action == "ctrl+`")
-end
 assert(mappings[scopedKey("ctrl+l", pdfcraft)].action == "cmd+l")
 assert(mappings["alt+d"].action == hs.spaces.toggleShowDesktop)
 for _, key in ipairs({ "alt+left", "alt+right", "shift+alt+left", "shift+alt+right", "alt+return" }) do
@@ -111,6 +107,47 @@ local function checkWindowToggle()
             setFullScreen = function(_, value) fullscreen, toggles = value, toggles + 1 end,
         }
     end
+end
+
+local function checkTerminalShortcut()
+    local test = setupKeymapping()
+    local types = hs.eventtap.event.types
+    hs.keycodes.map["`"] = 50
+    for key, mapping in pairs(mappings) do
+        local shortcut = key:match("^[^@]+")
+        if shortcut == "cmd+`" or shortcut == "ctrl+`" then
+            test.bind(shortcut, mapping.action, mapping.options)
+        end
+    end
+
+    -- 本地物理 Ctrl 经 hidutil 互换，远程注入的 Cmd 可能没有左右标志。
+    local cmd, ctrl = { cmd = true }, { ctrl = true }
+    for _, id in ipairs({ "com.microsoft.VSCode", "dev.zed.Zed" }) do
+        test.front = id
+        for _, raw in ipairs({ 0x100008, 0x100000 }) do
+            assert(test.send("keyDown", 50, cmd, raw), id)
+            assert(test.send("keyUp", 50, cmd, raw), id)
+            test.flush()
+            local events = test.posted
+            assert(#events == 3, "只发送一次 Ctrl+`，随后释放合成的 Ctrl")
+            for i, kind in ipairs({ types.keyDown, types.keyUp }) do
+                assert(events[i]:getType() == kind and events[i]:getKeyCode() == 50)
+                assert(events[i]:getFlags():containExactly({ "ctrl" }))
+            end
+            assert(events[3]:getType() == types.keyUp and events[3]:getKeyCode() == 59)
+            assert(events[3]:getFlags():containExactly({ "cmd" }))
+            test.posted = {}
+        end
+        assert(not test.send("keyDown", 50, ctrl) and not test.send("keyUp", 50, ctrl))
+    end
+
+    -- 主控端不得提前改写；普通应用也不受影响。
+    test.window = { title = function() return "Mac · TailRemote" end }
+    for _, id in ipairs({ "com.google.Chrome", "com.carriez.rustdesk", "com.apple.finder" }) do
+        test.front = id
+        assert(not test.send("keyDown", 50, cmd) and not test.send("keyUp", 50, cmd), id)
+    end
+    assert(#test.posted == 0 and #test.errors == 0)
 end
 
 local function checkAppsShortcut()
@@ -229,5 +266,6 @@ local function checkAppsShortcut()
 end
 
 checkWindowToggle()
+checkTerminalShortcut()
 checkAppsShortcut()
 print("config: 快捷键注册与行为测试通过")
