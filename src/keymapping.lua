@@ -132,6 +132,13 @@ local function makeHandler(source, action, options)
     return function(event, code, down)
         local allowed = code == source.code and inApp(options)
         local flags = allowed and event:getFlags()
+        -- 合成按键可能清除事件的修饰标志；连发时补回仍按住的实体修饰键。
+        if allowed and options.repeatable then
+            for held in pairs(heldKeys) do
+                local modifier = modifierKeys[held]
+                if modifier then flags[modifier.name] = true end
+            end
+        end
         local valid = allowed and modifiersMatch(source, flags)
         if source.single and not valid then
             pressedAt[source] = nil
@@ -140,12 +147,16 @@ local function makeHandler(source, action, options)
         end
         if down then
             if pressedAt[source] == nil then pressedAt[source] = valid and hs.timer.secondsSinceEpoch() end
+            if options.repeatable and valid and pressedAt[source] then
+                for _ = 1, options.count or 1 do perform(action, flags) end
+            end
             return not source.single and pressedAt[source] ~= false
         end
 
         local start = pressedAt[source]
         pressedAt[source] = nil
         if not start then return false end
+        if options.repeatable then return true end
         if allowed and (not source.single or hs.timer.secondsSinceEpoch() - start <= (options.timeout or 1)) then
             perform(action, flags)
         end
@@ -169,11 +180,13 @@ local function dispatch(event)
 end
 
 -- options：args、bundleID、bundleID_excluded、timeout（单按默认 1 秒）。
+-- repeatable：按下及系统连发时各执行 count 次，松开不再触发。
 return function(from, to, options)
     if type(options) == "string" then options = { bundleID = options } end
     options = options or {}
     local source = parse(from)
     assert(not source.single or #source.modifiers == 0, "修饰键单按不能附带其他修饰键")
+    assert(not (source.single and options.repeatable), "修饰键单按不支持连发")
     local handlers = singles
     if not source.single then
         handlers = byCode[source.code] or {}

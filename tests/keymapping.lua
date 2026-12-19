@@ -6,6 +6,32 @@ local function stroke(test, code, flags, expected)
     assert(test.send("keyUp", code, flags) == expected)
 end
 
+-- Shift 只按一次；合成裸方向键后，后续点按、连发和换向可能不再携带 Shift。
+for _, shift in ipairs({ 56, 60 }) do
+    local test = setup()
+    for key, code in pairs({ left = 123, right = 124 }) do
+        hs.keycodes.map[key] = code
+        test.bind("shift+" .. key, key, { repeatable = true, count = 10 })
+    end
+    test.send("flagsChanged", shift, { shift = true })
+    local flags = { shift = true, fn = true }
+    for _, code in ipairs({ 123, 123, 124 }) do
+        for _, kind in ipairs({ "keyDown", "keyDown", "keyUp" }) do
+            local before = #test.posted
+            assert(test.send(kind, code, flags))
+            assert(#test.posted - before == (kind == "keyDown" and 20 or 0))
+            for i = before + 1, #test.posted do
+                local input = test.posted[i]
+                assert(input:getKeyCode() == code and not input:getFlags().shift)
+            end
+            test.flush()
+            flags = { fn = true }
+        end
+    end
+    test.send("flagsChanged", shift)
+    stroke(test, 124, flags, false)
+end
+
 -- 通用解析、别名、全局范围及输入校验，不依赖 Finder 配置。
 do
     local test = setup()
