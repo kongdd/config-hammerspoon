@@ -5,7 +5,7 @@ return function()
         leftMouseDown = 4, rightMouseDown = 5, otherMouseDown = 6, scrollWheel = 7,
     }
     local map = {
-        a = 0, b = 11, e = 14, r = 15, f5 = 96, delete = 51, forwarddelete = 117,
+        a = 0, b = 11, e = 14, r = 15, f1 = 122, f4 = 118, f5 = 96, delete = 51, forwarddelete = 117,
         cmd = 55, shift = 56, alt = 58, ctrl = 59,
     }
     local taps = setmetatable({}, { __mode = "v" }) -- 不替生产模块持有监听器，保留 GC 测试意义。
@@ -45,7 +45,8 @@ return function()
                 properties[property] = value
                 return self
             end,
-            post = function(self)
+            post = function(self, app)
+                self.target = app
                 state.posted[#state.posted + 1] = self
                 queue[#queue + 1] = self
                 return self
@@ -65,10 +66,20 @@ return function()
         keycodes = { map = map },
         timer = { secondsSinceEpoch = function() return now end },
         showError = function(message) state.errors[#state.errors + 1] = message end,
+        fs = { attributes = function() return state.modified end },
+        axuielement = { applicationElement = function()
+            return { attributeValue = function(_, key)
+                assert(key == "AXFocusedUIElement")
+                return state.page
+            end }
+        end },
         application = { frontmostApplication = function()
             if not state.front then return end
+            local id = state.front
             return {
-                bundleID = function() return state.front end,
+                bundleID = function() return id end,
+                isRunning = function() return true end,
+                isFrontmost = function() return state.front == id end,
                 focusedWindow = function() return state.window end,
             }
         end },

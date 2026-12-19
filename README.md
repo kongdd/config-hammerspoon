@@ -22,7 +22,7 @@
 
 - Option + E 在 Explorer 中打开主目录 `~`。
 - Finder 中单按 Del 移到废纸篓，按 F2 重命名。
-- RustDesk 或 Chrome 中的 TailRemote 会话（网页标题以 ` · TailRemote` 结尾）只保留 F11 切换本地全屏，其余 Hammerspoon 快捷键均放行。切回普通标签页或本地应用后自动恢复。键盘硬件映射不变。
+- RustDesk 或 Chrome 中的 TailRemote 会话（网页标题以 ` · TailRemote` 结尾）只保留 F11 切换本地全屏。单按 F1、F4 直接发给 TailRemote 或使用输入源 2 的 RustDesk，避免触发本地 MSnip；输入源 1 由 RustDesk 原生捕获。定向投递期间切换窗口或标签页，不向新会话转发连发和松键。其余快捷键放行。切回普通标签页或本地应用后自动恢复。键盘硬件映射不变。
 - 远程 Mac 也需加载同一套配置才能使用自定义快捷键。建议 RustDesk 使用 Map 模式；系统快捷键和 Fn 能否送达仍取决于 macOS 与 RustDesk。
 - `src/keymapping.lua` 的 `options` 支持 `bundleID`、`bundleID_excluded` 列表和单按超时 `timeout`。
 - Option+H：隐藏当前应用的所有窗口，再按一次恢复并激活该应用。保留编辑器的 Cmd+H 替换快捷键。

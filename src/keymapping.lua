@@ -1,11 +1,13 @@
 -- 快捷键写作 "ctrl+shift+a"；目标可为快捷键或函数，松键时触发。
 local hasFlag = require("src.has_flag")
 local inRemote = require("src.app_ids").inRemote
+local remoteTarget = require("src.remote_keys")
 local aliases = { del = "forwarddelete", backspace = "delete" }
 local modifiers = { cmd = true, ctrl = true, alt = true, shift = true }
 local byCode, singles = {}, {}
 local tap, sessionWatcher -- 所有映射共用一个按键监听器。
 local heldKeys, pressedAt = {}, {} -- 按住的键码、各映射等待松键的状态。
+local forwarded = {} -- 远程会话变化后，吞掉本次按键余下的连发和松键。
 local synthetic = 0x4B4D4150 -- 标记合成事件，防止循环映射。
 local unpack = table.unpack or unpack
 local eventAPI = hs.eventtap.event
@@ -102,8 +104,9 @@ local function readInput(event)
         if kind == types.flagsChanged then down = physical end
         if other ~= nil then heldKeys[modifier.other] = other or nil end
     end
+    local first = down and not heldKeys[code]
     heldKeys[code] = down or nil
-    return kind, code, down
+    return kind, code, down, first
 end
 
 local function modifiersMatch(source, flags)
@@ -163,11 +166,21 @@ local function makeHandler(source, action, options)
 end
 
 local function dispatch(event)
-    local kind, code, down = readInput(event)
+    local kind, code, down, first = readInput(event)
     if not kind then return false end
 
     -- 单按须看到组合键和鼠标事件，即使随后有映射吞键。
     for _, handle in ipairs(singles) do handle(event, code, down) end
+    if first and (code == hs.keycodes.map.f1 or code == hs.keycodes.map.f4) then
+        forwarded[code] = remoteTarget(event:getFlags())
+    end
+    local target = forwarded[code]
+    if target then
+        if not down then forwarded[code] = nil end
+        local app = target(first, down)
+        if app then event:setProperty(sourceProperty, synthetic):post(app) end
+        return true
+    end
     local handlers = byCode[code]
     if handlers and kind ~= types.flagsChanged then
         for _, handle in ipairs(handlers) do
@@ -200,7 +213,7 @@ return function(from, to, options)
             if event == w.screensDidLock or event == w.screensDidUnlock
                 or event == w.systemWillSleep or event == w.systemDidWake
                 or event == w.sessionDidResignActive or event == w.sessionDidBecomeActive then
-                heldKeys, pressedAt = {}, {}
+                heldKeys, pressedAt, forwarded = {}, {}, {}
             end
         end):start()
     end

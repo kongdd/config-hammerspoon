@@ -4,9 +4,9 @@ local M = {
     editors = { "com.microsoft.VSCode", "dev.zed.Zed" },
 }
 
--- 同时返回前台应用 ID，供快捷键匹配使用。
-function M.inRemote()
-    local app = hs.application.frontmostApplication()
+-- 默认检查前台应用；松键时可指定按下时的应用。
+function M.inRemote(app)
+    app = app or hs.application.frontmostApplication()
     local id = app and app:bundleID()
     if id ~= "com.google.Chrome" then return id == M.rustdesk, id end
 
@@ -14,7 +14,7 @@ function M.inRemote()
     local window = app:focusedWindow()
     local title = window and window:title() or ""
     title = title:gsub(" %- Google Chrome$", "")
-    return title:find(" · TailRemote$") ~= nil, id
+    return title:find(" · TailRemote$") ~= nil, id, window
 end
 
 return M

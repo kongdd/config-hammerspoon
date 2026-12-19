@@ -54,21 +54,86 @@ do
     assert(not pcall(test.bind, "e", "cmd+unknown"))
 end
 
--- RustDesk 放行单键、组合键及连发，仅保留显式注册的 F11。
+-- F1/F4 绕过全局热键；连发和松键只能发给按下时的会话。
+do
+    local test, rustdesk, chrome = setup(), "com.carriez.rustdesk", "com.google.Chrome"
+    test.windowID, test.title = 1, "Mac · TailRemote"
+    test.window = { id = function() return test.windowID end, title = function() return test.title end }
+    test.bind("f1", "alt+a")
+
+    -- 模拟输入源切换，不读本机配置。文件未变时只读一次。
+    local open, reads = io.open, 0
+    io.open = function(path)
+        assert(path:match("/RustDesk_local%.toml$"))
+        reads = reads + 1
+        local text = "[options]\ninput-source = 'Input source " .. test.modified .. "'"
+        return { read = function() return text end, close = function() end }
+    end
+    test.front = rustdesk
+    for _, stamp in ipairs({ false, 1, 2 }) do
+        test.modified = stamp
+        for _, code in ipairs({ 122, 118 }) do stroke(test, code, {}, stamp == 2) end
+    end
+    assert(reads == 2 and #test.posted == 4)
+    test.posted = {}
+
+    -- 换窗口、换标签后即使切回，也不恢复这次按键的转发。
+    local function switch(code, field, value)
+        local previous = test[field]
+        assert(test.send("keyDown", code))
+        test[field] = value
+        assert(test.send("keyDown", code))
+        test[field] = previous
+        assert(test.send("keyUp", code))
+        assert(#test.posted == 1)
+        test.posted = {}
+    end
+
+    for _, id in ipairs({ rustdesk, chrome }) do
+        test.front = id
+        for _, code in ipairs({ 122, 118 }) do
+            stroke(test, code, { alt = true }, false)
+            for _, kind in ipairs({ "keyDown", "keyDown", "keyUp" }) do
+                if kind == "keyUp" then test.front = "com.apple.finder" end
+                assert(test.send(kind, code, { fn = true }))
+                local event = table.remove(test.posted)
+                assert(event.target:bundleID() == id and event:getKeyCode() == code)
+                assert(event:getType() == hs.eventtap.event.types[kind] and event:getFlags().fn)
+                test.flush()
+            end
+            test.front = id
+        end
+        switch(118, "windowID", 2)
+    end
+    io.open = open
+    assert(reads == 2)
+
+    -- 同一 Chrome 窗口：普通标签、同名远程标签和下一次独立按键。
+    local function page() return { attributeValue = function() return "AXWebArea" end } end
+    test.page = page()
+    switch(122, "title", "普通标签")
+    switch(118, "page", page())
+    stroke(test, 118, {}, true)
+    assert(#test.posted == 2)
+    test.posted, test.window = {}, nil
+    stroke(test, 118, {}, false)
+    stroke(test, 122, {}, true)
+    assert(#test.posted == 3 and not test.posted[1].target and test.posted[1]:getFlags().alt)
+end
+
+-- RustDesk 放行其余单键、组合键及连发，F11 仍在本地执行。
 do
     local test, calls = setup(), 0
     local remote = "com.carriez.rustdesk"
     local function unexpected() error("不应执行本地映射") end
-    for key, code in pairs({ f1 = 122, f7 = 98, f11 = 103, h = 4 }) do
+    for key, code in pairs({ f7 = 98, f11 = 103, h = 4 }) do
         hs.keycodes.map[key] = code
     end
-    test.bind("f1", unexpected, { bundleID_excluded = { "com.microsoft.rdc.macos" } })
     test.bind("f7", unexpected)
     test.bind("alt+h", unexpected)
     test.bind("f11", function() calls = calls + 1 end, remote)
     test.front = remote
     stroke(test, 4, { alt = true }, false)
-    stroke(test, 122, {}, false)
     assert(not test.send("keyDown", 98))
     test.front = "com.apple.finder"
     assert(not test.send("keyDown", 98) and not test.send("keyUp", 98))
