@@ -48,12 +48,7 @@ local keys = hs.keycodes.map
 local home, m, escape = keys.home, keys.m, keys.escape
 local pendingHome, usedHome
 local captured = {}
-local rustdesk = require("src.app_ids").rustdesk
-
-local function inRustDesk()
-    local app = hs.application.frontmostApplication()
-    return app and app:bundleID() == rustdesk
-end
+local inRemote = require("src.app_ids").inRemote
 
 -- 切换应用后只配对吞掉 Home 松键，不再重放或组成快捷键。
 local watcher = hs.application.watcher
@@ -72,7 +67,7 @@ end
 -- 暂存 Home：组合键不发送 Home，单按则在松开时重放。
 local keyTap = hs.eventtap.new({ types.keyDown, types.keyUp }, function(input)
     local code, down = input:getKeyCode(), input:getType() == types.keyDown
-    if (pendingHome or usedHome) and inRustDesk() then pendingHome, usedHome = nil, nil end
+    if (pendingHome or usedHome) and inRemote() then pendingHome, usedHome = nil, nil end
     if code == home then
         if not down then
             local pending, blocked = pendingHome, captured[home]
@@ -81,7 +76,7 @@ local keyTap = hs.eventtap.new({ types.keyDown, types.keyUp }, function(input)
             return blocked
         end
         if input:getProperty(autorepeat) ~= 0 then return captured[home] end
-        captured[home] = plain(input:getFlags()) and not inRustDesk()
+        captured[home] = plain(input:getFlags()) and not inRemote()
         pendingHome, usedHome = captured[home] and input or nil, nil
         return captured[home]
     end
@@ -96,7 +91,7 @@ local keyTap = hs.eventtap.new({ types.keyDown, types.keyUp }, function(input)
         local homeChord = code == m and (pendingHome or usedHome)
         local fnChord = code == escape and flags.fn
         captured[code] = nil
-        if (homeChord or fnChord) and plain(flags) and not inRustDesk() then
+        if (homeChord or fnChord) and plain(flags) and not inRemote() then
             if homeChord then pendingHome, usedHome = nil, true end
             captured[code] = true
             toggle()

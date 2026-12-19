@@ -82,7 +82,10 @@ end
 
 local front = "com.apple.finder"
 hs.application.frontmostApplication = function()
-    return { bundleID = function() return front end }
+    return {
+        bundleID = function() return front end,
+        focusedWindow = function() return { title = function() return "Mac · TailRemote" end } end,
+    }
 end
 local a, b = window(), window()
 focused = a
@@ -192,10 +195,12 @@ onApp(nil, watcher.activated)
 assert(not onKey(mDown) and not onKey(mUp) and not a.minimized)
 blocked, replay = onKey(homeUp)
 assert(blocked and not replay)
-front = "com.carriez.rustdesk"
-assert(not onKey(homeDown) and not onKey(input("keyDown", "home", {}, 1)))
-assert(not onKey(mDown) and not onKey(mUp) and not onKey(homeUp))
-assert(not onKey(fnEscDown) and not onKey(escUp) and not a.minimized)
+for _, id in ipairs({ "com.carriez.rustdesk", "com.google.Chrome" }) do
+    front = id
+    assert(not onKey(homeDown) and not onKey(input("keyDown", "home", {}, 1)))
+    assert(not onKey(mDown) and not onKey(mUp) and not onKey(homeUp))
+    assert(not onKey(fnEscDown) and not onKey(escUp) and not a.minimized)
+end
 front = "com.apple.finder"
 assert(onKey(homeDown))
 assert(onKey(mDown) and onKey(mUp) and a.minimized)

@@ -66,7 +66,11 @@ return function()
         timer = { secondsSinceEpoch = function() return now end },
         showError = function(message) state.errors[#state.errors + 1] = message end,
         application = { frontmostApplication = function()
-            if state.front then return { bundleID = function() return state.front end } end
+            if not state.front then return end
+            return {
+                bundleID = function() return state.front end,
+                focusedWindow = function() return state.window end,
+            }
         end },
         eventtap = {
             event = {

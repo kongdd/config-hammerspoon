@@ -77,6 +77,38 @@ do
     assert(calls == 1 and #test.errors == 0)
 end
 
+-- Chrome 的 TailRemote 会话仅保留 F11；切回普通标签后恢复本地映射。
+do
+    local test, calls = setup(), 0
+    local title = "Mac · Display 1 · TailRemote - Google Chrome"
+    test.front = "com.google.Chrome"
+    test.window = { title = function() return title end }
+    hs.keycodes.map.right, hs.keycodes.map.f11 = 124, 103
+    local function count() calls = calls + 1 end
+    test.bind("alt", count)
+    test.bind("alt+right", count)
+    test.bind("ctrl+e", count, test.front)
+    test.bind("shift+right", count, { repeatable = true })
+    test.bind("f5", count, test.front)
+    test.bind("f11", count, test.front)
+
+    for _, session in ipairs({ title, "Mac · TailRemote" }) do
+        title = session
+        assert(not test.send("flagsChanged", 58, { alt = true }))
+        assert(not test.send("flagsChanged", 58))
+        stroke(test, 124, { alt = true }, false)
+        stroke(test, 14, { ctrl = true }, false)
+        stroke(test, 124, { shift = true }, false)
+        stroke(test, 96, {}, false)
+    end
+    assert(calls == 0)
+    stroke(test, 103, {}, true)
+    title = "Issue #3 · TailRemote Docs - Google Chrome"
+    stroke(test, 124, { alt = true }, true)
+    stroke(test, 96, {}, true)
+    assert(calls == 3 and #test.errors == 0)
+end
+
 -- 排除列表、无前台应用、成对吞键、重复及孤立松键。
 do
     local test, calls = setup(), 0

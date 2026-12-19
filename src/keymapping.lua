@@ -1,6 +1,6 @@
 -- 快捷键写作 "ctrl+shift+a"；目标可为快捷键或函数，松键时触发。
 local hasFlag = require("src.has_flag")
-local rustdesk = require("src.app_ids").rustdesk
+local inRemote = require("src.app_ids").inRemote
 local aliases = { del = "forwarddelete", backspace = "delete" }
 local modifiers = { cmd = true, ctrl = true, alt = true, shift = true }
 local byCode, singles = {}, {}
@@ -68,11 +68,9 @@ local function makeAction(to, args)
     end
 end
 
-local function inApp(options)
-    local app = hs.application.frontmostApplication()
-    local id = app and app:bundleID()
-    -- RustDesk 前台只执行显式为它注册的映射（F11）。
-    if id == rustdesk and options.bundleID ~= rustdesk then return false end
+local function inApp(options, key)
+    local remote, id = inRemote()
+    if remote and key ~= "f11" then return false end
     if options.bundleID and id ~= options.bundleID then return false end
     for _, excluded in ipairs(options.bundleID_excluded or {}) do
         if id == excluded then return false end
@@ -130,7 +128,7 @@ end
 -- 管理一次按下到松开的状态，普通键拦截，修饰键放行。
 local function makeHandler(source, action, options)
     return function(event, code, down)
-        local allowed = code == source.code and inApp(options)
+        local allowed = code == source.code and inApp(options, source.key)
         local flags = allowed and event:getFlags()
         -- 合成按键可能清除事件的修饰标志；连发时补回仍按住的实体修饰键。
         if allowed and options.repeatable then

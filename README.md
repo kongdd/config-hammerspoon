@@ -9,7 +9,8 @@
 
 - 单按左 Option 打开 Apps（1 秒内松开）；组合键不变，排除 Windows App。
 - 使用 Hammerspoon 监听系统事件，支持 RustDesk 远程输入；Karabiner 不再处理此功能。
-- `rustdesk.lua` 在 RustDesk 已松开左 Ctrl / ⌘、但 HID 状态仍残留时补发松键。
+- `rustdesk.lua`：RustDesk 在会话层松键后，若 HID 仍保留鼠标事件带入的同侧 ⌘、Ctrl、Option 或 Shift，且本地未按住该组键，则补发松键。旧版无侧别的左 Ctrl / ⌘ 残留仍单独检查。
+- [RustDesk 源码补丁](patches/rustdesk-macos-modifiers.patch)：在被控 Mac 的 RustDesk 中将键盘与鼠标事件统一投递到 HID 层。需在 RustDesk 源码目录应用并重新构建，重载 Hammerspoon 不会修改 RustDesk。
 
 ## 键盘映射（所有键盘）
 
@@ -21,7 +22,7 @@
 
 - Option + E 在 Explorer 中打开主目录 `~`。
 - Finder 中单按 Del 移到废纸篓，按 F2 重命名。
-- RustDesk 在前台时，Hammerspoon 只保留 F11 切换本地全屏；单按 Option、F1、F7、Home+M、Fn+Esc 和其他组合键均放行。切回本地应用后自动恢复。键盘硬件映射不变。
+- RustDesk 或 Chrome 中的 TailRemote 会话（网页标题以 ` · TailRemote` 结尾）只保留 F11 切换本地全屏，其余 Hammerspoon 快捷键均放行。切回普通标签页或本地应用后自动恢复。键盘硬件映射不变。
 - 远程 Mac 也需加载同一套配置才能使用自定义快捷键。建议 RustDesk 使用 Map 模式；系统快捷键和 Fn 能否送达仍取决于 macOS 与 RustDesk。
 - `src/keymapping.lua` 的 `options` 支持 `bundleID`、`bundleID_excluded` 列表和单按超时 `timeout`。
 - Option+H：隐藏当前应用的所有窗口，再按一次恢复并激活该应用。保留编辑器的 Cmd+H 替换快捷键。
@@ -33,7 +34,7 @@
 - Chrome 中选中文本后按 Option+G：用 Google 搜索（会覆盖剪贴板）。
 - F11：最大化窗口，保留菜单栏和 Dock，再按一次恢复原位置和大小；Chrome、Windows App 和 RustDesk 切换原生全屏（隐藏菜单栏和 Dock）。
 - option + d：显示系统桌面，再按一次恢复之前的窗口。
-- option + left/right：将当前窗口放置于屏幕左半/右半；RustDesk 在前台时，组合键直接传给远端。
+- option + left/right：将当前窗口放置于屏幕左半/右半；远程会话中放行。
 - option + enter：最大化当前窗口，保留菜单栏和 Dock。
 - shift + option + left/right：将当前窗口移到左侧/右侧屏幕。
 
