@@ -18,7 +18,7 @@ hs = {
         config.hotkeys[table.concat(modifiers, "+") .. "+" .. key] = action
     end },
     execute = function(command)
-        assert(command == "/usr/bin/open ~")
+        assert(command == "/usr/bin/open -a Explorer ~")
         config.calls = config.calls + 1
     end,
     application = { launchOrFocus = function(path)

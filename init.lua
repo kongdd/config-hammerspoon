@@ -29,8 +29,8 @@ end
 keymapping("cmd+h", function() end, { bundleID_excluded = appIDs.editors })
 
 -- 系统与窗口布局
--- Option + E：在 Finder 打开主目录。
-keymapping("alt+e", function() hs.execute("/usr/bin/open ~") end)
+-- Option + E：在 Explorer 中打开主目录。
+keymapping("alt+e", hs.execute, { args = { "/usr/bin/open -a Explorer ~" } })
 
 -- Option + D：显示桌面，再按一次恢复窗口。
 keymapping("alt+d", hs.spaces.toggleShowDesktop)

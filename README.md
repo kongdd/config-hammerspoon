@@ -19,7 +19,7 @@
 
 ## 窗口
 
-- Option + E 在 Finder 中打开主目录 `~`。
+- Option + E 在 Explorer 中打开主目录 `~`。
 - Finder 中单按 Del 移到废纸篓，按 F2 重命名。
 - RustDesk 在前台时，Hammerspoon 只保留 F11 切换本地全屏；单按 Option、F1、F7、Home+M、Fn+Esc 和其他组合键均放行。切回本地应用后自动恢复。键盘硬件映射不变。
 - 远程 Mac 也需加载同一套配置才能使用自定义快捷键。建议 RustDesk 使用 Map 模式；系统快捷键和 Fn 能否送达仍取决于 macOS 与 RustDesk。
