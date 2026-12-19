@@ -14,7 +14,7 @@
 
 ## 键盘映射（所有键盘）
 
-- 右 Command / Option → Home / End。Windows App 中左 Command / Option 互换（Alt / Win），左 Ctrl 不变；RustDesk 保留左侧键位，其他应用（含 Chrome 和 TailRemote）互换左 Command / Ctrl。
+- 右 Command / Option → Home / End。Windows App 中左 Command / Option 互换（Alt / Win），左 Ctrl 不变；其他应用（含 Chrome、TailRemote 和 RustDesk）互换左 Command / Ctrl。
 - VS Code / Zed：Ctrl+Home/End 等同 Cmd+Home/End，保留 Shift 选区；按住左 Ctrl（映射后是 Cmd）再按右 Ctrl 也到文档末尾。
 - Excel：Ctrl+Enter 补上 Option。Word：Cmd/Ctrl+方向键翻页或跳转文档首尾。
 

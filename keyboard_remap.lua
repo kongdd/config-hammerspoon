@@ -8,8 +8,6 @@ local function apply(app)
     local mode = "default"
     if id == apps.windows then
         mode = "windows"
-    elseif id == apps.rustdesk then
-        mode = "native"
     end
     if mode == lastMode then return end
 
@@ -21,7 +19,7 @@ local function apply(app)
     if mode == "windows" then -- Windows App：左 Command → Alt、左 Option → Win，左 Ctrl 不变。
         mappings[#mappings + 1] = { 0x7000000e3, 0x7000000e2 } -- 左 Command → 左 Option
         mappings[#mappings + 1] = { 0x7000000e2, 0x7000000e3 } -- 左 Option → 左 Command
-    elseif mode == "default" then -- RustDesk 保留左侧键位。
+    elseif mode == "default" then
         mappings[#mappings + 1] = { 0x7000000e3, 0x7000000e0 } -- 左 Command → 左 Control
         mappings[#mappings + 1] = { 0x7000000e0, 0x7000000e3 } -- 左 Control → 左 Command
     end
