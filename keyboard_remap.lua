@@ -5,7 +5,12 @@ local lastMode -- 上次成功应用的状态，避免每次切换应用都调�
 
 local function apply(app)
     local id = app and app:bundleID()
-    local mode = (id == apps.windows or id == apps.chrome) and id or "default"
+    local mode = "default"
+    if id == apps.windows then
+        mode = "windows"
+    elseif id == apps.chrome or id == apps.rustdesk then
+        mode = "native"
+    end
     if mode == lastMode then return end
 
     -- hidutil 每次覆写整张映射表，因此切换左侧映射时也要保留右侧映射。
@@ -13,10 +18,10 @@ local function apply(app)
         { 0x7000000e7, 0x70000004a }, -- 右 Command → Home
         { 0x7000000e6, 0x70000004d }, -- 右 Option → End
     }
-    if mode == apps.windows then -- Windows App：左 Command → Alt、左 Option → Win，左 Ctrl 不变。
+    if mode == "windows" then -- Windows App：左 Command → Alt、左 Option → Win，左 Ctrl 不变。
         mappings[#mappings + 1] = { 0x7000000e3, 0x7000000e2 } -- 左 Command → 左 Option
         mappings[#mappings + 1] = { 0x7000000e2, 0x7000000e3 } -- 左 Option → 左 Command
-    elseif mode ~= apps.chrome then -- Chrome（含 TailRemote）保留左侧键位。
+    elseif mode == "default" then -- Chrome（含 TailRemote）和 RustDesk 保留左侧键位。
         mappings[#mappings + 1] = { 0x7000000e3, 0x7000000e0 } -- 左 Command → 左 Control
         mappings[#mappings + 1] = { 0x7000000e0, 0x7000000e3 } -- 左 Control → 左 Command
     end

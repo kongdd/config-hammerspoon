@@ -4,6 +4,7 @@ local function app(id)
 end
 local finder = app("com.apple.finder")
 local chrome = app("com.google.Chrome")
+local rustdesk = app("com.carriez.rustdesk")
 local windows = app("com.microsoft.rdc.macos")
 local front = finder
 hs = {
@@ -57,4 +58,10 @@ check(6)
 front = windows
 assert(dofile("keyboard_remap.lua"))
 check(7, alt, nil, cmd)
-print("keyboard_remap: Chrome / Windows App 前后台切换测试通过")
+callback(nil, 1, rustdesk)
+check(8)
+callback(nil, 1, chrome)
+check(8)
+callback(nil, 1, finder)
+check(9, ctrl, cmd)
+print("keyboard_remap: Chrome / RustDesk / Windows App 前后台切换测试通过")
