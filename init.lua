@@ -25,6 +25,8 @@ keymapping("ctrl+l", "cmd+l", pdfcraft)
 -- Command + H：VS Code / Zed 中替换，其他应用不触发隐藏。
 for _, id in ipairs(appIDs.editors) do
     keymapping("cmd+h", "cmd+alt+f", id)
+    -- 物理 Ctrl 经左键互换后是 Cmd；在应用处理窗口切换前转回终端快捷键。
+    keymapping("cmd+`", "ctrl+`", id)
 end
 keymapping("cmd+h", function() end, { bundleID_excluded = appIDs.editors })
 

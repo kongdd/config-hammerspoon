@@ -5,6 +5,10 @@ local mappings, scopedKey = config.mappings, config.scopedKey
 assert(config.calls == 0 and config.launches == 0)
 local pdfcraft = "ai.storyteller.pdfcraft"
 assert(not mappings["cmd+l"])
+assert(not mappings["cmd+`"])
+for _, id in ipairs(require("src.app_ids").editors) do
+    assert(mappings[scopedKey("cmd+`", id)].action == "ctrl+`")
+end
 assert(mappings[scopedKey("ctrl+l", pdfcraft)].action == "cmd+l")
 assert(mappings["alt+d"].action == hs.spaces.toggleShowDesktop)
 for _, key in ipairs({ "alt+left", "alt+right", "shift+alt+left", "shift+alt+right", "alt+return" }) do
