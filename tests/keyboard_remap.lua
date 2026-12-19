@@ -3,6 +3,7 @@ local function app(id)
     return { bundleID = function() return id end }
 end
 local finder = app("com.apple.finder")
+local chrome = app("com.google.Chrome")
 local windows = app("com.microsoft.rdc.macos")
 local front = finder
 hs = {
@@ -23,29 +24,37 @@ hs = {
     end,
 }
 
-local function check(count, remote)
+local function check(count, cmd, ctrl, alt)
     assert(#commands == count)
     local mappings = {}
     for source, target in commands[count]:gmatch('"HIDKeyboardModifierMappingSrc":(%d+),"HIDKeyboardModifierMappingDst":(%d+)') do
         mappings[tonumber(source)] = tonumber(target)
     end
     assert(mappings[0x7000000e7] == 0x70000004a and mappings[0x7000000e6] == 0x70000004d)
-    assert(mappings[0x7000000e3] == (remote and 0x7000000e2 or 0x7000000e0))
-    assert(mappings[0x7000000e0] == (not remote and 0x7000000e3 or nil))
-    assert(mappings[0x7000000e2] == (remote and 0x7000000e3 or nil))
+    assert(mappings[0x7000000e3] == cmd)
+    assert(mappings[0x7000000e0] == ctrl)
+    assert(mappings[0x7000000e2] == alt)
     assert(not commands[count]:find("--matching", 1, true))
 end
 
+local cmd, ctrl, alt = 0x7000000e3, 0x7000000e0, 0x7000000e2
 assert(dofile("keyboard_remap.lua"))
-check(1, false)
-callback(nil, 2, windows)
+check(1, ctrl, cmd)
+callback(nil, 2, chrome)
 callback(nil, 1, finder)
-check(1, false)
+check(1, ctrl, cmd)
+callback(nil, 1, chrome)
+check(2)
 callback(nil, 1, windows)
-check(2, true)
+check(3, alt, nil, cmd)
+callback(nil, 1, chrome)
+check(4)
 callback(nil, 1, finder)
-check(3, false)
+check(5, ctrl, cmd)
+front = chrome
+assert(dofile("keyboard_remap.lua"))
+check(6)
 front = windows
 assert(dofile("keyboard_remap.lua"))
-check(4, true)
-print("keyboard_remap: Windows App 前后台切换测试通过")
+check(7, alt, nil, cmd)
+print("keyboard_remap: Chrome / Windows App 前后台切换测试通过")

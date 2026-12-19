@@ -1,21 +1,22 @@
 -- 右 Command / Option 始终映射为 Home / End。
-local windowsApp = require("src.app_ids").windows
+local apps = require("src.app_ids")
 local watcher = hs.application.watcher
-local lastRemote -- 上次成功应用的状态，避免每次切换应用都调用 hidutil。
+local lastMode -- 上次成功应用的状态，避免每次切换应用都调用 hidutil。
 
 local function apply(app)
-    local remote = app ~= nil and app:bundleID() == windowsApp
-    if remote == lastRemote then return end
+    local id = app and app:bundleID()
+    local mode = (id == apps.windows or id == apps.chrome) and id or "default"
+    if mode == lastMode then return end
 
     -- hidutil 每次覆写整张映射表，因此切换左侧映射时也要保留右侧映射。
     local mappings = {
         { 0x7000000e7, 0x70000004a }, -- 右 Command → Home
         { 0x7000000e6, 0x70000004d }, -- 右 Option → End
     }
-    if remote then -- Windows App：左 Command → Alt、左 Option → Win，左 Ctrl 不变。
+    if mode == apps.windows then -- Windows App：左 Command → Alt、左 Option → Win，左 Ctrl 不变。
         mappings[#mappings + 1] = { 0x7000000e3, 0x7000000e2 } -- 左 Command → 左 Option
         mappings[#mappings + 1] = { 0x7000000e2, 0x7000000e3 } -- 左 Option → 左 Command
-    else
+    elseif mode ~= apps.chrome then -- Chrome（含 TailRemote）保留左侧键位。
         mappings[#mappings + 1] = { 0x7000000e3, 0x7000000e0 } -- 左 Command → 左 Control
         mappings[#mappings + 1] = { 0x7000000e0, 0x7000000e3 } -- 左 Control → 左 Command
     end
@@ -29,7 +30,7 @@ local function apply(app)
     end
     local _, ok = hs.execute("/usr/bin/hidutil property --set '{\"UserKeyMapping\":[" .. table.concat(entries, ",") .. "]}'")
     if ok then
-        lastRemote = remote
+        lastMode = mode
     else
         hs.showError("键盘映射设置失败")
     end

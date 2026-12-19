@@ -1,4 +1,5 @@
 local M = {
+    chrome = "com.google.Chrome",
     windows = "com.microsoft.rdc.macos",
     rustdesk = "com.carriez.rustdesk",
     editors = { "com.microsoft.VSCode", "dev.zed.Zed" },
@@ -8,7 +9,7 @@ local M = {
 function M.inRemote(app)
     app = app or hs.application.frontmostApplication()
     local id = app and app:bundleID()
-    if id ~= "com.google.Chrome" then return id == M.rustdesk, id end
+    if id ~= M.chrome then return id == M.rustdesk, id end
 
     -- 会话标题为「主机名 [· 显示器] · TailRemote」，Chrome 可能追加应用名。
     local window = app:focusedWindow()

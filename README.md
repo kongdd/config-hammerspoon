@@ -14,7 +14,7 @@
 
 ## 键盘映射（所有键盘）
 
-- 右 Command / Option → Home / End。Windows App 中左 Command / Option 互换（Alt / Win），左 Ctrl 不变；其他应用中左 Command / Ctrl 互换。
+- 右 Command / Option → Home / End。Windows App 中左 Command / Option 互换（Alt / Win），左 Ctrl 不变；Chrome（含 TailRemote）保留左侧键位，其他应用互换左 Command / Ctrl。
 - VS Code / Zed：Ctrl+Home/End 等同 Cmd+Home/End，保留 Shift 选区；按住左 Ctrl（映射后是 Cmd）再按右 Ctrl 也到文档末尾。
 - Excel：Ctrl+Enter 补上 Option。Word：Cmd/Ctrl+方向键翻页或跳转文档首尾。
 
@@ -31,7 +31,6 @@
 - TailRemote：点击远程桌面，用 F11 进入或退出 Chrome 原生全屏。长按 Esc 只发送一次短按，无需额外授权。请勿使用网页的全屏按钮，Chrome 会优先截获 Esc。
 - Chrome 中按 F5：映射为 Cmd+R，刷新页面。
 - Chrome 中按 Cmd+J：映射为 Cmd+Shift+J，打开下载内容。
-- Chrome 中按 Ctrl+V：切换画中画，再按一次恢复；优先选择正在播放的视频。
 - Chrome 中选中文本后按 Option+G：用 Google 搜索（会覆盖剪贴板）。
 - F11：最大化窗口，保留菜单栏和 Dock，再按一次恢复原位置和大小；Chrome、Windows App 和 RustDesk 切换原生全屏（隐藏菜单栏和 Dock）。
 - option + d：显示系统桌面，再按一次恢复之前的窗口。

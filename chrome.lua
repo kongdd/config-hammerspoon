@@ -5,6 +5,7 @@ keymapping("f5", "cmd+r", "com.google.Chrome")
 -- keymapping("cmd+h", "cmd+y", "com.google.Chrome")  -- 可能被系统占用, not work
 keymapping("cmd+j", "cmd+shift+j", "com.google.Chrome")
 
+--[=[
 -- Control + V：切换画中画，再按一次恢复。
 keymapping("ctrl+v", function()
     local ok, result, err = hs.osascript.applescript([[
@@ -35,6 +36,7 @@ keymapping("ctrl+v", function()
         hs.eventtap.keyStroke({}, "f18", 0)
     end
 end, "com.google.Chrome")
+]=]
 
 -- Option + G：复制选中文本并用 Google 搜索。
 keymapping("alt+g", function()

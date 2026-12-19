@@ -16,9 +16,9 @@ for _, key in ipairs({ "left", "right" }) do
 end
 
 -- 全局与编辑器
--- Command + L：发送 Control + L 清屏；PdfCraft 保留原生全屏快捷键。
+-- Command + L：发送 Control + L 清屏；Chrome 和 PdfCraft 保留原生快捷键。
 local pdfcraft = "ai.storyteller.pdfcraft"
-keymapping("cmd+l", "ctrl+l", { bundleID_excluded = { pdfcraft } })
+-- keymapping("cmd+l", "ctrl+l", { bundleID_excluded = { pdfcraft, appIDs.chrome } })
 -- 左 Command 已与左 Control 互换；在 PdfCraft 中补偿这组按键。
 keymapping("ctrl+l", "cmd+l", pdfcraft)
 

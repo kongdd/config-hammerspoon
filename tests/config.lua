@@ -4,8 +4,7 @@ local config = require("tests.helpers.config")
 local mappings, scopedKey = config.mappings, config.scopedKey
 assert(config.calls == 0 and config.launches == 0)
 local pdfcraft = "ai.storyteller.pdfcraft"
-assert(mappings["cmd+l"].action == "ctrl+l")
-assert(mappings["cmd+l"].options.bundleID_excluded[1] == pdfcraft)
+assert(not mappings["cmd+l"])
 assert(mappings[scopedKey("ctrl+l", pdfcraft)].action == "cmd+l")
 assert(mappings["alt+d"].action == hs.spaces.toggleShowDesktop)
 for _, key in ipairs({ "alt+left", "alt+right", "shift+alt+left", "shift+alt+right", "alt+return" }) do
@@ -17,6 +16,7 @@ assert(apps.options.args[1] == "/System/Applications/Apps.app")
 assert(apps.options.bundleID_excluded[1] == "com.microsoft.rdc.macos")
 assert(mappings[scopedKey("f5", "com.google.Chrome")].action == "cmd+r")
 assert(mappings[scopedKey("cmd+j", "com.google.Chrome")].action == "cmd+shift+j")
+assert(not mappings[scopedKey("ctrl+v", "com.google.Chrome")])
 assert(type(mappings[scopedKey("alt+g", "com.google.Chrome")].action) == "function")
 assert(not mappings[scopedKey("ctrl+alt+g", "com.google.Chrome")])
 assert(not mappings[scopedKey("ctrl+g", "com.google.Chrome")])
