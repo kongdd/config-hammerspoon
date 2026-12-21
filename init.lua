@@ -10,9 +10,9 @@ local keymapping = require("src.keymapping")
 local appIDs = require("src.app_ids")
 local windows = require("windows")
 
--- Shift + ←/→：光标一次移动 10 个字符，不扩展选区。
+-- Command + Shift + ←/→：光标一次移动 10 个字符，不扩展选区。
 for _, key in ipairs({ "left", "right" }) do
-    keymapping("shift+" .. key, key, { repeatable = true, count = 10 })
+    keymapping("cmd+shift+" .. key, key, { repeatable = true, count = 10 })
 end
 
 -- 全局与编辑器

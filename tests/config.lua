@@ -7,6 +7,11 @@ local pdfcraft = "ai.storyteller.pdfcraft"
 assert(not mappings["cmd+l"])
 assert(mappings[scopedKey("ctrl+l", pdfcraft)].action == "cmd+l")
 assert(mappings["alt+d"].action == hs.spaces.toggleShowDesktop)
+for _, key in ipairs({ "left", "right" }) do
+    local move = mappings["cmd+shift+" .. key]
+    assert(move.action == key and move.options.count == 10 and move.options.repeatable)
+    assert(not mappings["shift+" .. key])
+end
 for _, key in ipairs({ "alt+left", "alt+right", "shift+alt+left", "shift+alt+right", "alt+return" }) do
     assert(mappings[key] and not config.hotkeys[key])
 end
