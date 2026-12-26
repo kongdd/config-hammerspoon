@@ -1,6 +1,7 @@
 -- RustDesk 修饰键：不吞键、不释放实体键、各组独立取消。
 local observe, timers, scripts = nil, {}, {}
 local rustdeskPID, localPID = 1, 2
+local tasks = {}
 hs = {
     eventtap = {
         event = {
@@ -27,9 +28,17 @@ hs = {
         timers[#timers + 1] = timer
         return timer
     end },
-    osascript = { javascript = function(script)
-        scripts[#scripts + 1] = script
-        return true
+    task = { new = function(path, callback, args)
+        assert(path == "/usr/bin/osascript")
+        assert(args[1] == "-l" and args[2] == "JavaScript" and args[3] == "-e")
+        local task = { finish = callback }
+        function task:start()
+            scripts[#scripts + 1] = args[4]
+            tasks[#tasks + 1] = self
+            return self
+        end
+        function task:terminate() self.cancelled = true end
+        return task
     end },
 }
 require("rustdesk")
@@ -46,13 +55,35 @@ local function send(pid, code, name, down, raw)
     }))
 end
 
-local function flush()
+local function fireTimers()
     local queued = timers
     timers = {}
     for _, timer in ipairs(queued) do
         if not timer.stopped then timer.callback() end
     end
 end
+
+local function flush()
+    fireTimers()
+    for _, task in ipairs(tasks) do task.finish(0) end
+    tasks = {}
+end
+
+-- 已启动的检查也能取消，旧回调不能清掉新任务。
+send(rustdeskPID, 59, "ctrl", false)
+fireTimers()
+send(rustdeskPID, 59, "ctrl", false)
+assert(not tasks[1].cancelled)
+send(rustdeskPID, 59, "ctrl", true)
+assert(tasks[1].cancelled)
+send(rustdeskPID, 59, "ctrl", false)
+fireTimers()
+tasks[1].finish(15)
+send(localPID, 62, "ctrl", true, 0x2000)
+assert(tasks[2].cancelled)
+tasks[2].finish(15)
+send(localPID, 62, "ctrl", false)
+tasks, scripts = {}, {}
 
 for _, key in ipairs({
     { code = 59, name = "ctrl", mask = 0x01, expected = "flag = 262144, sides = 8193, left = 59, right = 62" },

@@ -24,7 +24,7 @@ register("shift", 0x020000, 56, 60, 0x02, 0x04)
 local function repair(key, code, paired)
     key.pending = nil
     -- hs.eventtap:post() 只到会话层。仅清除本轮远程按过、会话已松开的 HID 残留。
-    local ok, _, err = hs.osascript.javascript(([[
+    local script = ([[
         ObjC.import('CoreGraphics');
         (() => {
             const hid = $.kCGEventSourceStateHIDSystemState;
@@ -53,8 +53,16 @@ local function repair(key, code, paired)
             if (stuck & rightMask) release(right);
         })();
     ]]):format(key.flag, key.leftMask + key.rightMask, key.left, key.right,
-        code, paired, key.leftMask, key.rightMask))
-    if not ok then hs.showError(hs.inspect(err)) end
+        code, paired, key.leftMask, key.rightMask)
+
+    -- 每次检查结束即回收 JXA 运行时，不让它在 Hammerspoon 内累积。
+    local task
+    task = hs.task.new("/usr/bin/osascript", function(status, _, err)
+        if key.task ~= task then return end
+        key.task = nil
+        if status ~= 0 then hs.showError(err) end
+    end, { "-l", "JavaScript", "-e", script })
+    if task then key.task = task:start() end
 end
 
 return eventtap.new({ event.types.flagsChanged }, function(input)
@@ -65,10 +73,15 @@ return eventtap.new({ event.types.flagsChanged }, function(input)
     local app = pid > 0 and hs.application.applicationForPID(pid)
     local remote = app and app:bundleID() == rustdesk
     local down = input:getFlags()[key.name]
+    if remote and not down and (key.pending or key.task) then return false end
+    -- 再次按键时，连同已启动但尚未检查 HID 的任务一起取消。
     if key.pending then
-        if remote and not down then return false end -- 重复松键保留原检查。
         key.pending:stop()
         key.pending = nil
+    end
+    if key.task then
+        key.task:terminate()
+        key.task = nil
     end
 
     local raw = input:rawFlags()
